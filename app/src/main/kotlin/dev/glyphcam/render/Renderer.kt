@@ -14,6 +14,7 @@ import dev.glyphcam.cells.Marks
 import dev.glyphcam.cells.RectLayout
 import dev.glyphcam.cells.gridSpec
 import dev.glyphcam.cells.sampleGrid
+import dev.glyphcam.depth.shrinkFar
 import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.FrameStyle
 import dev.glyphcam.effects.Picture
@@ -39,7 +40,7 @@ class Renderer(private val assets: AssetManager) {
     private var madeFor: List<Any>? = null
     private var readBack: ByteBuffer = ByteBuffer.allocateDirect(0)
 
-    private class Tools(val masks: MaskRenderer, val marks: MarkRenderer, val frames: FrameRenderer, val backdrop: Backdrop, val largestTexture: Int)
+    private class Tools(val masks: MaskRenderer, val depths: DepthRenderer, val marks: MarkRenderer, val frames: FrameRenderer, val backdrop: Backdrop, val largestTexture: Int)
 
     /** The current photo on the GPU, and a small copy for measuring cells. */
     private class LoadedPhoto(val source: Bitmap, val texture: PhotoTexture, val small: IntArray, val smallW: Int, val smallH: Int) {
@@ -58,18 +59,19 @@ class Renderer(private val assets: AssetManager) {
      * Blocks until the picture is ready; do not call on the UI thread. [photo] must not change afterwards.
      * A picture with a side longer than [maxTile] is drawn in tiles and put together.
      * [magnify] enlarges the marks of a [FrameStyle], for pictures too small to show them.
-     * [mask] limits the style to a part of the picture. [passes] are effects over the finished picture.
-     * Both look at the whole of it, so with them it is never drawn in tiles.
+     * [mask] limits the style to a part of the picture, [depth] changes it with distance. [passes] are effects over the finished picture.
+     * All of them look at the whole of it, so with them it is never drawn in tiles.
      */
     fun render(
         photo: Bitmap, style: Style, values: Values, outW: Int, outH: Int, seed: Int = 1, maxTile: Int = MAX_TILE,
-        magnify: Float = 1f, passes: List<Pair<FrameStyle, Values>> = emptyList(), mask: Mask? = null,
+        magnify: Float = 1f, passes: List<Pair<FrameStyle, Values>> = emptyList(), mask: Mask? = null, depth: DepthLook? = null,
     ): Bitmap = thread.run {
         val tools = tools ?: makeTools().also { tools = it }
         val loaded = load(photo)
         val draw: (Target, Int, Int) -> Unit = when (style) {
             is CellStyle -> {
                 val (spec, marks) = plan(loaded, style, values, outW, outH, seed)
+                if (depth != null) shrinkFar(marks, depth.depth, depth.falloff)
                 tools.marks.load(marks, spec, tools.backdrop.prepare(loaded.texture, values, outW), values, outW, outH)
                 tools.marks::draw
             }
@@ -79,7 +81,7 @@ class Renderer(private val assets: AssetManager) {
                 tools.frames::draw
             }
         }
-        if (passes.isNotEmpty() || mask != null) return@run withEffects(tools, draw, passes, mask, loaded.texture, outW, outH, seed)
+        if (passes.isNotEmpty() || mask != null || depth != null) return@run withEffects(tools, draw, passes, mask, depth, style is FrameStyle, loaded.texture, outW, outH, seed)
         val limit = minOf(maxTile, tools.largestTexture)
         if (outW <= limit && outH <= limit) {
             val target = targetOf(outW, outH)
@@ -123,7 +125,8 @@ class Renderer(private val assets: AssetManager) {
     }
 
     private fun withEffects(
-        tools: Tools, draw: (Target, Int, Int) -> Unit, passes: List<Pair<FrameStyle, Values>>, mask: Mask?, photo: PhotoTexture,
+        tools: Tools, draw: (Target, Int, Int) -> Unit, passes: List<Pair<FrameStyle, Values>>, mask: Mask?,
+        depth: DepthLook?, fade: Boolean, photo: PhotoTexture,
         outW: Int, outH: Int, seed: Int,
     ): Bitmap {
         if (maxOf(outW, outH) > tools.largestTexture) throw RenderException("too large to draw with effects")
@@ -137,6 +140,10 @@ class Renderer(private val assets: AssetManager) {
             draw(from, 0, 0)
             if (mask != null) {
                 tools.masks.draw(from, photo, mask, to)
+                from = to.also { to = from }
+            }
+            if (depth != null) {
+                tools.depths.draw(from, photo, depth, fade, to)
                 from = to.also { to = from }
             }
             for ((effect, values) in passes) {
@@ -196,6 +203,7 @@ class Renderer(private val assets: AssetManager) {
         glDisable(GL_DITHER)
         return Tools(
             MaskRenderer(Program(vertex, text("mask.frag"))),
+            DepthRenderer(Program(vertex, text("depth.frag"))),
             MarkRenderer(Program(vertex, text("marks.frag"))),
             FrameRenderer(assets, vertex),
             Backdrop(Program(vertex, text("blur.frag"))),

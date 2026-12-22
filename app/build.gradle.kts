@@ -18,7 +18,12 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1"
+        ndk { abiFilters += "arm64-v8a" } // the owner's phone
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    androidResources {
+        noCompress += "tflite" // read straight from the app file
     }
 
     buildFeatures {
@@ -41,6 +46,7 @@ dependencies {
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
     implementation(libs.exifinterface)
+    implementation(libs.litert)
 
     testImplementation(libs.junit)
     testImplementation(libs.json) // the real one; Android's is only a stub in computer tests

@@ -56,6 +56,13 @@ val MASK = EffectDescriptor("mask", "Mask", "Mask", listOf(
     Toggle("invert", "Invert Mask", "Mask", false),
 ))
 
+/** Uses how far away things are. Falloff shrinks the marks of character and tile styles; other styles give way to the photo. */
+val DEPTH = EffectDescriptor("depth", "Depth", "Depth", listOf(
+    Slider("fog", "Fog", "Depth", 0, 100, 0),
+    ColorPick("fogColor", "Fog Color", "Depth", 0xFF000000.toInt()) { it.int("fog") > 0 },
+    Slider("falloff", "Falloff", "Depth", 0, 100, 0),
+))
+
 /** Name on screen and file name. Files ending in -600 or -800 hold the heavier weights of fonts that have separate ones. */
 val FONTS = linkedMapOf(
     "Inter" to "inter", "Poppins" to "poppins", "Montserrat" to "montserrat", "Work Sans" to "work_sans", "DM Sans" to "dm_sans",
@@ -98,4 +105,4 @@ val TEXT = EffectDescriptor("text", "Text", "Text", listOf(
 ))
 
 /** Everything that can be kept in a look beside its style. */
-val ADDITIONS: List<EffectDescriptor> = POST_EFFECTS.map { it.descriptor } + COLOR_SETTINGS + STYLE_BLUR.descriptor + LIGHTS.descriptor + MASK + TEXT
+val ADDITIONS: List<EffectDescriptor> = POST_EFFECTS.map { it.descriptor } + COLOR_SETTINGS + STYLE_BLUR.descriptor + LIGHTS.descriptor + MASK + DEPTH + TEXT

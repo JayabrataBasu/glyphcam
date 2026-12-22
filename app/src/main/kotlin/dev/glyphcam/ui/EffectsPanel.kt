@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Values
 import dev.glyphcam.effects.post.COLOR_SETTINGS
+import dev.glyphcam.effects.post.DEPTH
 import dev.glyphcam.effects.post.LIGHTS
 import dev.glyphcam.effects.post.MASK
 import dev.glyphcam.effects.post.POST_EFFECTS
@@ -46,7 +47,7 @@ import dev.glyphcam.effects.post.withoutLight
 import kotlin.math.roundToInt
 
 enum class Tool(val label: String) {
-    STYLE("Style"), LOOKS("Looks"), EFFECTS("Effects"), COLOR("Color"), BLUR("Blur"), LIGHTS("Lights"), MASK("Mask"), TEXT("Text"),
+    STYLE("Style"), LOOKS("Looks"), EFFECTS("Effects"), COLOR("Color"), BLUR("Blur"), LIGHTS("Lights"), MASK("Mask"), DEPTH("Depth"), TEXT("Text"),
 }
 
 /** What the lower half of the editor is for. */
@@ -90,6 +91,7 @@ fun ToolPanel(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, onAllSt
         Tool.MASK -> Switched(vm, MASK, hint = "Paint where the style should show.") {
             if (vm.state.mask.isNotEmpty()) Pill("Clear", selected = false, onClick = { vm.paint(emptyList()); vm.commit() })
         }
+        Tool.DEPTH -> Switched(vm, DEPTH, hint = "Fog hides what is far away. Falloff weakens the style there.")
         Tool.TEXT -> Switched(vm, TEXT, hint = "Drag the picture to move the words.")
     }
 }

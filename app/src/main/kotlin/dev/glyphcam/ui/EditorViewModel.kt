@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import dev.glyphcam.depth.DepthFinder
 import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Registry
@@ -74,9 +75,10 @@ class EditorViewModel @JvmOverloads constructor(
     draw: Draw? = null,
 ) : AndroidViewModel(app) {
     private val renderer by lazy { Renderer(app.assets) }
-    private val draw: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h) }
+    private val finder = DepthFinder(app.assets)
+    private val draw: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, finder = finder) }
 
-    private val drawSmall: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, magnify = 3f) }
+    private val drawSmall: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, magnify = 3f, finder = finder) }
 
     var screen by mutableStateOf(Screen.START)
         private set
