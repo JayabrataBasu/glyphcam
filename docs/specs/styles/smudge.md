@@ -4,10 +4,10 @@ Evidence: N (S = site states the controls, L = site describes the look, N = litt
 Check: still unsure (preview seen 2026-12-23; waiting for the owner's yes)
 
 ## Method
-See settings.
+Pulled with a dry brush: every hair drags the colours a different way along.
 
 ## Settings (our design; shared FRAME/CELL settings in `../shared-effects-extras.md` also apply)
-amount 0..100 (50), length 1..100 (30), angle 0..360 (0), manual brush strokes
+amount 0..100 (60), length 1..100 (30), angle 0..360 (90), variation. No hand-painted strokes yet.
 
 ## Reference
 Upgrade-window preview, viewed 2026-12-23. Colours pulled up and down in fine streaks, strongest in the middle; outlines of the subject still readable.

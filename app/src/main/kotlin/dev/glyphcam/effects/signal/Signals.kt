@@ -1,6 +1,7 @@
 package dev.glyphcam.effects.signal
 
 import dev.glyphcam.effects.Choice
+import dev.glyphcam.effects.ColorPick
 import dev.glyphcam.effects.FrameStyle
 import dev.glyphcam.effects.Setting
 import dev.glyphcam.effects.Slider
@@ -64,3 +65,13 @@ val Thermal = signal(
 )
 
 val SIGNALS: List<FrameStyle> = listOf(CrtScreen, PixelSort, DigitalDistortion, Datamosh, Lofi, RgbSplit, Scanline, Thermal)
+
+/** Written, but not in the app until the owner has seen how we would draw it. */
+val Forensics = FrameStyle(
+    "forensics", "Forensics", "Glitch & Signal", "forensics",
+    listOf(
+        amount("hard", "Hardness", 0, 100, 60), amount("strips", "Strips", 0, 6, 2), amount("width", "Strip Width", 5, 60, 22),
+        ColorPick("colour", "Strip Colour", SIGNAL, 0xFFFF5A1F.toInt()), amount("grain", "Grain", 0, 100, 40),
+        Toggle("marks", "Marks", SIGNAL, true), variation(),
+    ) + frameSettings(),
+)

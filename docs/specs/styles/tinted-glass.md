@@ -1,13 +1,13 @@
 # Tinted Glass
 Family: Glass (FRAME +)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
-one refraction shader over a height map
+Irregular flat panes in black lead.
 
 ## Settings (our design; shared FRAME/CELL settings in `../shared-effects-extras.md` also apply)
-pane size 10..200 (60), lead 0..12 (3), tint 0..100 (60), seed
+pane size 10..200 (62), lead 0..20 (9), tint 0..100 (50), light 0..100 (30), variation
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. Irregular panes of one colour each with thick black joints; some panes much stronger in colour than the photo.

@@ -1,13 +1,13 @@
 # Seedy Bubbles
 Family: Glass textures (FRAME +)
 Evidence: N (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: still unsure (preview seen 2026-12-23; waiting for the owner's yes)
 
 ## Method
-refraction through a seedy bubbles height map
+refraction through a height map: nearly flat glass with a few small bubbles
 
 ## Settings (our design; shared FRAME/CELL settings in `../shared-effects-extras.md` also apply)
-scale 5..200 (40), refraction 0..100 (50), frost 0..100 (10), highlight 0..100 (30), angle, seed
+size 5..200, refraction 0..100, dispersion 0..100, frost 0..100, highlight 0..100, angle, variation (defaults per style in `Glasses.kt`)
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. The photo clear, with small slanted bubbles here and there.

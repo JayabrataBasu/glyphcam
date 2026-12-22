@@ -1,13 +1,13 @@
 # Cross Reeded
 Family: Glass textures (FRAME +)
 Evidence: N (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: still unsure (preview seen 2026-12-23; waiting for the owner's yes)
 
 ## Method
-refraction through a cross reeded height map
+refraction through a height map: ribs both ways
 
 ## Settings (our design; shared FRAME/CELL settings in `../shared-effects-extras.md` also apply)
-scale 5..200 (40), refraction 0..100 (50), frost 0..100 (10), highlight 0..100 (30), angle, seed
+size 5..200, refraction 0..100, dispersion 0..100, frost 0..100, highlight 0..100, angle, variation (defaults per style in `Glasses.kt`)
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. A fine square grid of small lenses, bright points ringed with colour.

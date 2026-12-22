@@ -10,6 +10,8 @@ class Picture(val pixels: IntArray, val width: Int, val height: Int)
  */
 class FrameStyle(
     id: String, name: String, category: String, val shader: String, settings: List<Setting>,
+    /** Tells styles apart that share a shader; the shader reads it as `uKind`. */
+    val kind: Int = 0,
     val make: ((photo: Picture, values: Values, seed: Int) -> Picture)? = null,
 ) : Style {
     override val descriptor = EffectDescriptor(id, name, category, settings)

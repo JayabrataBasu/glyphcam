@@ -142,3 +142,8 @@ val WARPS: List<FrameStyle> = listOf(
     Pinch, Spherize, Twirl, ZigZag, Ripple, Polar, Shear, MotionBlur, TiltShift, GaussianBlur, RadialBlur,
     Anaglyph, GradientMap, Prism, Dreamdust, LightWind, Kaleidoscope, Warpbloom, Duotone, EdgeGlow, Aberration,
 )
+
+/** Written, but not in the app until the owner has seen how we would draw it. */
+val Smudge = distort("smudge", "Smudge", "smudge") {
+    listOf(amount("amount", "Amount", 0, 100, 60), amount("length", "Length", 1, 100, 30), amount("angle", "Angle", 0, 360, 90), variation())
+}

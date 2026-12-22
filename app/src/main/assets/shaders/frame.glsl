@@ -9,6 +9,7 @@ uniform float uUnit;                 // output pixels per unit
 uniform vec2 uSize;                  // of the whole picture, in units
 uniform float uTexels;               // photo pixels per unit
 uniform int uSeed;
+uniform int uKind;                   // which of the styles that share a shader this is
 uniform bool uKeepAlpha;             // the picture may be see-through: true for effects, false for styles
 uniform float u_strength;
 uniform int u_frameBlend;

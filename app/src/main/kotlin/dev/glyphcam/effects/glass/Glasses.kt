@@ -38,4 +38,30 @@ val GlassOrb = glass("glassorb", "Glass Orb") {
     )
 }
 
-val GLASSES: List<FrameStyle> = listOf(FrostedGlass, TintedGlass, Shatter, Vitrine, GlassOrb)
+
+/** Glass with a moulded surface. [kind] is its place in `thickness` of `relief.frag`. */
+private fun relief(id: String, name: String, kind: Int, scale: Int, refraction: Int, dispersion: Int = 30, frost: Int = 0, highlight: Int = 40) =
+    FrameStyle(id, name, "Glass", "relief", with(Tab("Glass")) {
+        listOf(
+            amount("scale", "Size", 5, 200, scale), amount("refraction", "Refraction", 0, 100, refraction), amount("dispersion", "Dispersion", 0, 100, dispersion),
+            amount("frost", "Frost", 0, 100, frost), amount("highlight", "Highlight", 0, 100, highlight), amount("angle", "Angle", 0, 360, 0), variation(),
+        )
+    } + frameSettings(), kind = kind)
+
+val FlutedGlass = relief("flutedglass", "Fluted Glass", 0, scale = 30, refraction = 60, dispersion = 10)
+
+val GLASSES: List<FrameStyle> = listOf(FrostedGlass, TintedGlass, Shatter, Vitrine, GlassOrb, FlutedGlass)
+
+/** Written, but not in the app until the owner has seen how we would draw them. The site gives them all the id `liquidglass`. */
+val GLASS_DRAFTS: List<FrameStyle> = listOf(
+    relief("crossreeded", "Cross Reeded", 1, scale = 32, refraction = 60, dispersion = 50),
+    relief("hammered", "Hammered", 2, scale = 60, refraction = 50),
+    relief("diamondglass", "Diamond Glass", 3, scale = 44, refraction = 70, dispersion = 80, highlight = 18),
+    relief("hexagonglass", "Hexagon", 4, scale = 36, refraction = 50, dispersion = 50),
+    relief("rippleglass", "Ripple", 5, scale = 56, refraction = 55, dispersion = 40),
+    relief("icecrackle", "Ice Crackle", 6, scale = 62, refraction = 50, dispersion = 60),
+    relief("chevronprism", "Chevron Prism", 7, scale = 60, refraction = 50, dispersion = 40, highlight = 20),
+    relief("seedybubbles", "Seedy Bubbles", 8, scale = 46, refraction = 60),
+    relief("glasspixel", "Glass Pixel", 9, scale = 44, refraction = 50),
+    relief("jello", "Jello", 10, scale = 42, refraction = 70, dispersion = 90),
+)

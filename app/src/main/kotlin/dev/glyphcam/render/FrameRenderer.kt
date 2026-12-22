@@ -27,6 +27,7 @@ class FrameRenderer(assets: AssetManager, private val vertex: String) {
         program.set("uSize", outW / unit, outH / unit)
         program.set("uTexels", photo.width / (outW / unit))
         program.set("uSeed", seed)
+        program.set("uKind", style.kind)
         program.set("uKeepAlpha", if (keepAlpha) 1 else 0)
         // What an effect has no setting for; the program may have been used by a style that does.
         program.set("u_strength", 100f)
