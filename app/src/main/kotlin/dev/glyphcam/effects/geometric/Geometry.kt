@@ -82,6 +82,12 @@ val Lattice = geometric("lattice", "Lattice") {
         color("inkColor", "Line Color", 0xFFFFFFFF), amount("ownColor", "Colour from Photo", 0, 100, 30),
     )
 }
+val Schematic = geometric("schematic", "Schematic") {
+    listOf(
+        amount("cell", "Distance", 40, 300, 110), amount("node", "Part Size", 2, 30, 9), amount("links", "Connections", 0, 100, 70), amount("width", "Line Width", 1, 8, 2),
+        switch("labels", "Labels", true), color("inkColor", "Line Color", 0xFF7FE0FF), amount("dim", "Dim Photo", 0, 100, 55), variation(),
+    )
+}
 
 val GEOMETRY: List<FrameStyle> = listOf(LowPoly, Droste, Truchet, IsoExtrude, FlowField, Topography, NeonGrid)
-val GEOMETRY_DRAFTS: List<FrameStyle> = listOf(Lattice, Forms, Specimen)
+val GEOMETRY_DRAFTS: List<FrameStyle> = listOf(Lattice, Forms, Specimen, Schematic)

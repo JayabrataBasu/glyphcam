@@ -63,5 +63,14 @@ val HeatTint = material("anodized", "Heat Tint") {
         amount("angle", "Brush Angle", 0, 360, 0), amount("rings", "Torch Rings", 0, 10, 0), variation(),
     )
 }
+val OilPaint = material("oilpaint", "Oil Paint") {
+    listOf(amount("brush", "Brush Size", 2, 20, 8), amount("sharp", "Sharpness", 0, 100, 60), amount("relief", "Relief", 0, 100, 25), amount("colour", "Extra Colour", 0, 100, 15))
+}
+val Watercolor = material("watercolor", "Watercolor") {
+    listOf(
+        amount("wash", "Wash", 0, 100, 40), amount("bleed", "Bleed", 0, 100, 40), amount("edge", "Edge Darkening", 0, 100, 50),
+        amount("grain", "Paper Grain", 0, 100, 40), amount("paper", "White Paper", 0, 100, 0), variation(),
+    )
+}
 
-val MATERIALS: List<FrameStyle> = listOf(Waves, Chrome, ThinFilm, Marble, MoltenMetal, Crystallize, Emboss, PetrolSheen, HeatTint)
+val MATERIALS: List<FrameStyle> = listOf(Waves, OilPaint, Watercolor, Chrome, ThinFilm, Marble, MoltenMetal, Crystallize, Emboss, PetrolSheen, HeatTint)
