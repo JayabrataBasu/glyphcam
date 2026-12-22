@@ -42,6 +42,7 @@ import dev.glyphcam.effects.post.POST_EFFECTS
 fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
     var comparing by remember { mutableStateOf(false) }
     var saving by rememberSaveable { mutableStateOf(false) }
+    var browsing by rememberSaveable { mutableStateOf(false) }
     var tool by rememberSaveable { mutableStateOf(Tool.STYLE) }
     var effectId by rememberSaveable { mutableStateOf(POST_EFFECTS.firstOrNull { it.descriptor.id in vm.state.effects }?.descriptor?.id ?: "blur") }
     val effect = POST_EFFECTS.first { it.descriptor.id == effectId }.descriptor
@@ -87,8 +88,12 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
             )
         }
         ToolTabs(tool) { tool = it }
-        ToolPanel(vm, tool, effect) { effectId = it }
+        ToolPanel(vm, tool, effect, onAllStyles = { browsing = true }) { effectId = it }
     }
+    if (browsing) StyleBrowser(
+        vm.state.styleId, vm.thumbnails, vm.kept.favourites, onFavourite = vm::favourite, onClose = { browsing = false },
+        onSelect = { vm.chooseStyle(it); browsing = false },
+    )
 }
 
 /** Pinch to zoom, drag to move, double tap to go back to the whole picture. */

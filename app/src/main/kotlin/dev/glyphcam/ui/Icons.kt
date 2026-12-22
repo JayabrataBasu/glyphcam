@@ -20,9 +20,14 @@ object Icons {
     val Flip = icon("M4 9 H18 L14.5 5.5 M20 15 H6 L9.5 18.5")
     val Save = icon("M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5 M5 19.5 H19")
 
-    private fun icon(path: String) = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+    private const val STAR = "M12 3.8 L14.5 9.2 L20.4 9.9 L16 13.9 L17.2 19.8 L12 16.8 L6.8 19.8 L8 13.9 L3.6 9.9 L9.5 9.2 Z"
+    val Star = icon(STAR)
+    val StarFilled = icon(STAR, filled = true)
+    val Grid = icon("M5 5 H10 V10 H5 Z M14 5 H19 V10 H14 Z M5 14 H10 V19 H5 Z M14 14 H19 V19 H14 Z")
+
+    private fun icon(path: String, filled: Boolean = false) = ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
         .addPath(
-            addPathNodes(path), stroke = SolidColor(Color.White), strokeLineWidth = 1.7f,
+            addPathNodes(path), fill = if (filled) SolidColor(Color.White) else null, stroke = SolidColor(Color.White), strokeLineWidth = 1.7f,
             strokeLineCap = StrokeCap.Round, strokeLineJoin = StrokeJoin.Round,
         ).build()
 }

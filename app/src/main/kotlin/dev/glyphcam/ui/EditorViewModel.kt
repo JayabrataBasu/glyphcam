@@ -15,6 +15,7 @@ import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.randomValues
 import dev.glyphcam.effects.post.MASK
 import dev.glyphcam.effects.post.MaskShape
 import dev.glyphcam.render.drawLook
@@ -39,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.random.Random
 
 enum class Screen { START, CAMERA, CROP, EDIT }
 
@@ -68,7 +70,7 @@ class EditorViewModel @JvmOverloads constructor(
     private val renderer by lazy { Renderer(app.assets) }
     private val draw: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h) }
 
-    private val drawSmall: Draw = draw ?: { photo, s, w, h -> renderer.render(photo, styleOf(s.styleId), s.values, w, h, s.seed, magnify = 3f) }
+    private val drawSmall: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, magnify = 3f) }
 
     var screen by mutableStateOf(Screen.START)
         private set
@@ -106,8 +108,20 @@ class EditorViewModel @JvmOverloads constructor(
     /** Only the newest request is kept, so settings changed during a render skip straight to the last one. */
     private val requests = MutableStateFlow<Request?>(null)
 
+    private val store = LooksStore(File(app.filesDir, "saved-looks.json"), Registry.styles)
+
+    /** Saved looks and favourite styles. */
+    var kept by mutableStateOf(Kept())
+        private set
+
+    /** The user's photo in each saved look, by the look's id. */
+    var lookPictures by mutableStateOf<Map<Long, Bitmap>>(emptyMap())
+        private set
+    private var lookPicturesOf: Bitmap? = null
+
     init {
         viewModelScope.launch { requests.filterNotNull().collect(::renderPreview) }
+        viewModelScope.launch { kept = withContext(Dispatchers.IO) { store.load() } }
         saved.get<String>(PHOTO)?.let { restore(File(it)) }
     }
 
@@ -286,6 +300,65 @@ class EditorViewModel @JvmOverloads constructor(
         state = next
         saved[STATE] = encodeState(next)
         cropped?.let { requests.value = Request(it, next) }
+    }
+
+    /** One file at a time, so that a later change is never overwritten by an earlier one. */
+    private val oneFile = Dispatchers.IO.limitedParallelism(1)
+
+    private fun change(next: Kept) {
+        kept = next
+        viewModelScope.launch {
+            try {
+                withContext(oneFile) { store.save(next) }
+            } catch (e: IOException) {
+                message = "Your looks could not be saved: ${e.message}"
+            }
+        }
+    }
+
+    fun keep(name: String) = change(kept.copy(looks = listOf(SavedLook(System.currentTimeMillis(), name, state)) + kept.looks))
+    fun rename(look: SavedLook, name: String) = change(kept.copy(looks = kept.looks.map { if (it.id == look.id) it.copy(name = name) else it }))
+    fun forget(look: SavedLook) = change(kept.copy(looks = kept.looks.filter { it.id != look.id }))
+    fun favourite(id: String) = change(kept.copy(favourites = if (id in kept.favourites) kept.favourites - id else kept.favourites + id))
+
+    fun use(look: SavedLook) { show(look.state); commit() }
+
+    /** A random style with random settings; effects, mask and text stay as they are. */
+    fun surprise() {
+        val style = (Registry.styles - styleOf(state.styleId)).random()
+        show(state.copy(styleId = style.descriptor.id, values = randomValues(style, Random.Default), seed = Random.nextInt(1, 10_000)))
+        commit()
+    }
+
+    fun vary() {
+        show(state.copy(values = randomValues(styleOf(state.styleId), Random.Default), seed = Random.nextInt(1, 10_000)))
+        commit()
+    }
+
+    /** The style as it came, with nothing else switched on. */
+    fun reset() { show(EditorState(state.styleId, styleOf(state.styleId).descriptor.defaults(), seed = 1)); commit() }
+
+    fun paste(text: String) {
+        val look = decodeState(text, Registry.styles)
+        if (look == null) message = "The clipboard holds no look" else { message = null; show(look); commit() }
+    }
+
+    /** Draws the looks that have no picture yet. */
+    suspend fun drawLooks() {
+        val picture = cropped ?: return
+        if (lookPicturesOf !== picture) lookPictures = emptyMap()
+        lookPicturesOf = picture
+        val (w, h) = fitWithin(picture.width, picture.height, THUMBNAIL_EDGE)
+        for (look in kept.looks) if (look.id !in lookPictures) try {
+            val small = withContext(Dispatchers.Default) { drawSmall(picture, look.state, w, h) }
+            lookPictures = lookPictures + (look.id to small)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: RuntimeException) {
+            continue
+        } catch (e: OutOfMemoryError) {
+            return
+        }
     }
 
     /** One style at a time, after the preview; a style that fails simply has no picture. */

@@ -46,7 +46,7 @@ import dev.glyphcam.effects.post.withoutLight
 import kotlin.math.roundToInt
 
 enum class Tool(val label: String) {
-    STYLE("Style"), EFFECTS("Effects"), COLOR("Color"), BLUR("Blur"), LIGHTS("Lights"), MASK("Mask"), TEXT("Text"),
+    STYLE("Style"), LOOKS("Looks"), EFFECTS("Effects"), COLOR("Color"), BLUR("Blur"), LIGHTS("Lights"), MASK("Mask"), TEXT("Text"),
 }
 
 /** What the lower half of the editor is for. */
@@ -64,13 +64,14 @@ fun ToolTabs(tool: Tool, onSelect: (Tool) -> Unit) {
 
 /** The settings of the chosen tool. [effect] is the one shown under Effects. */
 @Composable
-fun ToolPanel(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, onEffect: (String) -> Unit) {
-    if (tool != Tool.STYLE && tool != Tool.EFFECTS) Spacer(Modifier.height(10.dp))
+fun ToolPanel(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, onAllStyles: () -> Unit, onEffect: (String) -> Unit) {
+    if (tool != Tool.STYLE && tool != Tool.EFFECTS && tool != Tool.LOOKS) Spacer(Modifier.height(10.dp))
     when (tool) {
         Tool.STYLE -> {
-            StyleStrip(vm.state.styleId, vm.thumbnails, vm::chooseStyle)
+            StyleStrip(vm.state.styleId, vm.thumbnails, onAllStyles, vm::chooseStyle)
             SettingsPanel(styleOf(vm.state.styleId).descriptor, vm.state.values, onChange = vm::edit, onDone = vm::commit)
         }
+        Tool.LOOKS -> LooksPanel(vm)
         Tool.EFFECTS -> {
             EffectStrip(vm, effect.id, onEffect)
             Switched(vm, effect)

@@ -48,14 +48,14 @@ class History(initial: EditorState) {
     }
 }
 
-/** The style and its changed settings as JSON. */
+/** The look as JSON. Every setting is written down, so that it stays the same when a later version changes a default. */
 fun encodeState(s: EditorState): String = JSONObject()
     .put("version", 1)
     .put("style", s.styleId)
     .put("seed", s.seed)
-    .put("settings", JSONObject().apply { s.values.changes().forEach { (id, value) -> put(id, value) } })
+    .put("settings", JSONObject().apply { s.values.all().forEach { (id, value) -> put(id, value) } })
     .put("effects", JSONObject().apply {
-        for ((id, values) in s.effects) put(id, JSONObject().apply { values.changes().forEach { (key, value) -> put(key, value) } })
+        for ((id, values) in s.effects) put(id, JSONObject().apply { values.all().forEach { (key, value) -> put(key, value) } })
     })
     .put("mask", encodeShapes(s.mask))
     .toString()

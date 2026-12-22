@@ -2,6 +2,7 @@ package dev.glyphcam.ui
 
 import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.character.Characters
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -72,9 +73,10 @@ class EditorStateTest {
         assertEquals(EditorState("characters", Characters.descriptor.defaults().with("size", 80), 5), s)
     }
 
-    @Test fun onlyChangedSettingsAreSaved() {
-        val json = encodeState(state(20))
-        assertTrue(json, "\"size\":20" in json)
-        assertFalse(json, "contrast" in json)
+    /** So that a look stays the same when a later version changes a default. */
+    @Test fun everySettingIsSaved() {
+        val json = JSONObject(encodeState(state(20))).getJSONObject("settings")
+        assertEquals(20, json.getInt("size"))
+        assertEquals(Characters.descriptor.settings.map { it.id }.toSet(), json.keys().asSequence().toSet())
     }
 }

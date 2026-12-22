@@ -133,7 +133,12 @@ val EdgeGlow = light("edgeglow", "Edge Glow") {
     )
 }
 
+/** The site's id is `lens`. */
+val Aberration = light("lens", "Aberration") {
+    listOf(amount("amount", "Amount", 0, 100, 40), amount("smear", "Smear", 0, 100, 60), amount("bulge", "Lens Bulge", -100, 100, 20), *centre())
+}
+
 val WARPS: List<FrameStyle> = listOf(
     Pinch, Spherize, Twirl, ZigZag, Ripple, Polar, Shear, MotionBlur, TiltShift, GaussianBlur, RadialBlur,
-    Anaglyph, GradientMap, Prism, Dreamdust, LightWind, Kaleidoscope, Warpbloom, Duotone, EdgeGlow,
+    Anaglyph, GradientMap, Prism, Dreamdust, LightWind, Kaleidoscope, Warpbloom, Duotone, EdgeGlow, Aberration,
 )

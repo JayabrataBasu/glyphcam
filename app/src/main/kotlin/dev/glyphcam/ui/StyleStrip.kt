@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -37,13 +38,20 @@ import dev.glyphcam.effects.Registry
 
 /** Every style as a small picture of the user's own photo. */
 @Composable
-fun StyleStrip(selected: String, thumbnails: Map<String, Bitmap>, onSelect: (String) -> Unit) {
-    val start = remember { Registry.styles.indexOfFirst { it.descriptor.id == selected }.coerceAtLeast(0) }
+fun StyleStrip(selected: String, thumbnails: Map<String, Bitmap>, onAll: () -> Unit, onSelect: (String) -> Unit) {
+    // The first place in the row is the button for all styles.
+    val start = 1 + remember { Registry.styles.indexOfFirst { it.descriptor.id == selected }.coerceAtLeast(0) }
     LazyRow(
         Modifier.fillMaxWidth(), rememberLazyListState(start),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
+        item(key = "all") {
+            Column(Modifier.width(68.dp).clip(RoundedCornerShape(14.dp)).clickable(role = Role.Button, onClick = onAll), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(68.dp).clip(RoundedCornerShape(14.dp)).background(Raised), Alignment.Center) { Icon(Icons.Grid, null, Modifier.size(26.dp), tint = Paper) }
+                Text("All styles", Modifier.padding(top = 5.dp), color = Paper, style = Mono.copy(fontSize = 10.sp, lineHeight = 12.sp), textAlign = TextAlign.Center, minLines = 2, maxLines = 2)
+            }
+        }
         items(Registry.styles, key = { it.descriptor.id }) { style ->
             val id = style.descriptor.id
             val shape = RoundedCornerShape(14.dp)

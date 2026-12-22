@@ -96,6 +96,38 @@ vec3 movedPic(vec2 from) {
     return pic(from, min(wide, 12.0));
 }
 
+// The irregular cell around q, for cells one unit apart: its point, its number, and how far q is from the nearest border.
+struct Cell { vec2 at; vec2 id; float edge; };
+vec2 cellPoint(vec2 id, float jitter, int use) { return id + 0.5 + jitter * (vec2(rnd(id, use), rnd(id, use + 1)) - 0.5); }
+Cell cellAt(vec2 q, float jitter, int use) {
+    vec2 home = floor(q);
+    Cell c = Cell(vec2(0.0), vec2(0.0), 1e9);
+    float near = 1e9;
+    for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+        vec2 id = home + vec2(x, y), s = cellPoint(id, jitter, use);
+        float d = distance(s, q);
+        if (d < near) { near = d; c.at = s; c.id = id; }
+    }
+    for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+        if (x == 0 && y == 0) continue;
+        vec2 s = cellPoint(c.id + vec2(x, y), jitter, use);
+        c.edge = min(c.edge, dot(0.5 * (s + c.at) - q, normalize(s - c.at)));
+    }
+    return c;
+}
+
+// The photo split into a small rainbow along `way`: seven steps from red to blue.
+vec3 spectrum(vec2 p, vec2 way) {
+    vec3 c = vec3(0.0), all = vec3(0.0);
+    for (int i = 0; i < 7; i++) {
+        float t = float(i) / 6.0;
+        vec3 w = max(vec3(1.0 - 2.2 * t, 1.0 - 2.6 * abs(t - 0.5), 2.2 * t - 1.2), 0.0);
+        c += w * pic(p + way * (t - 0.5) * 2.0, length(way) / 3.0);
+        all += w;
+    }
+    return c / all;
+}
+
 // 1 inside, 0 outside; d is the distance outside an edge in units, softened over one output pixel.
 float inside(float d) { return clamp(0.5 - d * uUnit, 0.0, 1.0); }
 

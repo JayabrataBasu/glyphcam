@@ -31,8 +31,7 @@ class Values private constructor(
         return setting.sets(changed.string(id)).entries.fold(changed) { v, (other, filled) -> v.with(other, filled) }
     }
 
-    /** Only the settings that differ from their defaults. */
-    fun changes(): Map<String, Any> = values.filter { (id, value) -> value != settings.getValue(id).default }
+    fun all(): Map<String, Any> = values
 
     private inline fun <reified T> read(id: String): T {
         val value = requireNotNull(values[id]) { "No setting called $id" }
