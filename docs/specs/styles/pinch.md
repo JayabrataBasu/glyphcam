@@ -1,7 +1,7 @@
 # Pinch
 Family: Distort (FRAME strength not used; handles on canvas)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
 See settings.
@@ -10,4 +10,4 @@ See settings.
 amount -150..150 (50), radius 10..150 (70), centre xy
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. A bird drawn in towards the middle of a plain picture; nothing beyond the warp.

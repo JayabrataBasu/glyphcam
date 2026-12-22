@@ -1,7 +1,7 @@
 # Polar
 Family: Distort (FRAME strength not used; handles on canvas)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
 See settings.
@@ -10,4 +10,4 @@ See settings.
 mode [to polar/from polar], rotation 0..100 (0)
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. The picture bent into rings around the middle.

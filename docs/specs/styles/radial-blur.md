@@ -1,13 +1,13 @@
 # Radial Blur
 Family: Blur (FRAME; mix 0..100)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
 See settings.
 
 ## Settings (our design; shared FRAME/CELL settings in `../shared-effects-extras.md` also apply)
-[spin/zoom], amount 0..100 (30), centre (handle)
+[zoom/spin], amount 0..100 (30), centre xy
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. Smeared outwards from the middle, so zoom is the default.

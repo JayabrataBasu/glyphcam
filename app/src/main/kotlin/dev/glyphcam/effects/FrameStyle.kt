@@ -1,11 +1,21 @@
 package dev.glyphcam.effects
 
+/** Opaque pixels, row by row. */
+class Picture(val pixels: IntArray, val width: Int, val height: Int)
+
 /**
  * A style that works on the whole picture in one shader, `shaders/styles/<shader>.frag`.
  * Each setting reaches it as the uniform `u_<id>`: a slider as float, a choice (its position) or switch as int, a colour as vec3.
+ * A style that cannot be drawn pixel by pixel has [make]: it works out a picture in plain Kotlin, which the shader reads as `uMade`.
  */
-class FrameStyle(id: String, name: String, category: String, val shader: String, settings: List<Setting>) : Style {
+class FrameStyle(
+    id: String, name: String, category: String, val shader: String, settings: List<Setting>,
+    val make: ((photo: Picture, values: Values, seed: Int) -> Picture)? = null,
+) : Style {
     override val descriptor = EffectDescriptor(id, name, category, settings)
+
+    /** The values [make] depends on; the shader takes care of the rest. */
+    fun madeFrom(values: Values): List<Any> = descriptor.settings.filter { it.group != "Blend" && it.group != "Intensity" }.map { values.get(it.id) }
 }
 
 /** The order is the number `shaders/frame.glsl` sees. */

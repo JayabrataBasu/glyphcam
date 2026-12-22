@@ -58,7 +58,7 @@ vec4 style(vec2 p) {
         // Pebbled glass: small lenses that each show a slightly different place.
         vec2 cell = p / 34.0;
         vec2 shift = vec2(hills(cell, 1) + hills(cell * 2.3, 2), hills(cell, 3) + hills(cell * 2.3, 4)) - 1.0;
-        return disc(p + shift * 110.0 * much, 0.12 * much);
+        return disc(p + shift * 60.0 * much, 0.25 * much);
     }
     if (u_type == 8) return disc(p, much * smoothstep(0.0, 1.0, max(side - u_focus / 100.0, 0.0) / max(1.0 - u_focus / 100.0, 0.05)));
     return disc(p, much * 1.6 * mix(u_near, u_far, clamp(side, 0.0, 1.0)) / 100.0);

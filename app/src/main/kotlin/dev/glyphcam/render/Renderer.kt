@@ -15,6 +15,7 @@ import dev.glyphcam.cells.gridSpec
 import dev.glyphcam.cells.sampleGrid
 import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.FrameStyle
+import dev.glyphcam.effects.Picture
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
 import java.nio.ByteBuffer
@@ -23,6 +24,9 @@ import kotlin.math.roundToInt
 private const val SAMPLE_EDGE = 1440
 private const val MAX_TILE = 4096
 
+/** Styles worked out in plain Kotlin are worked out no larger than this. */
+private const val MADE_EDGE = 2048
+
 /** Turns a photo, a style and its settings into a picture. Used for both the preview and the export. */
 class Renderer(private val assets: AssetManager) {
     private val thread = RenderThread()
@@ -30,6 +34,8 @@ class Renderer(private val assets: AssetManager) {
     private var photo: LoadedPhoto? = null
     private var target: Target? = null
     private var other: Target? = null
+    private var madeTexture = 0
+    private var madeFor: List<Any>? = null
     private var readBack: ByteBuffer = ByteBuffer.allocateDirect(0)
 
     private class Tools(val masks: MaskRenderer, val marks: MarkRenderer, val frames: FrameRenderer, val backdrop: Backdrop, val largestTexture: Int)
@@ -68,7 +74,8 @@ class Renderer(private val assets: AssetManager) {
                 tools.marks::draw
             }
             is FrameStyle -> {
-                tools.frames.load(style, loaded.texture, values, outW, outH, outW / 1080f * magnify, seed)
+                val made = if (style.make == null) 0 else made(loaded, style, values, seed, outW, outH)
+                tools.frames.load(style, loaded.texture, values, outW, outH, outW / 1080f * magnify, seed, made = made)
                 tools.frames::draw
             }
         }
@@ -79,6 +86,29 @@ class Renderer(private val assets: AssetManager) {
             draw(target, 0, 0)
             read(target)
         } else drawTiles(outW, outH, limit, draw)
+    }
+
+    /** The picture worked out by a style's own `make` step, kept until something it depends on changes. */
+    private fun made(loaded: LoadedPhoto, style: FrameStyle, values: Values, seed: Int, outW: Int, outH: Int): Int {
+        val (w, h) = fitWithin(outW, outH, MADE_EDGE)
+        val wanted = listOf(style, style.madeFrom(values), seed, w, h)
+        if (madeFor != wanted) {
+            val picture = style.make!!(Picture(pixelsOf(loaded.source, w, h), w, h), values, seed)
+            deleteMade()
+            val bitmap = Bitmap.createBitmap(picture.pixels, picture.width, picture.height, Bitmap.Config.ARGB_8888)
+            madeTexture = newTexture(GL_TEXTURE_2D, GL_LINEAR, GL_LINEAR)
+            GLUtils.texImage2D(GL_TEXTURE_2D, 0, bitmap, 0)
+            bitmap.recycle()
+            checkGl("load the picture of ${style.descriptor.id}")
+            madeFor = wanted
+        }
+        return madeTexture
+    }
+
+    private fun deleteMade() {
+        if (madeTexture != 0) deleteTexture(madeTexture)
+        madeTexture = 0
+        madeFor = null
     }
 
     private fun withEffects(
@@ -140,6 +170,7 @@ class Renderer(private val assets: AssetManager) {
     fun close() = thread.close {
         target?.delete()
         other?.delete()
+        deleteMade()
         photo?.let { deleteTexture(it.texture.texture) }
         tools?.run { marks.delete(); backdrop.delete() }
     }
@@ -166,6 +197,7 @@ class Renderer(private val assets: AssetManager) {
             if (it.source === source) return it
             deleteTexture(it.texture.texture)
             tools?.backdrop?.delete()
+            deleteMade()
             photo = null
         }
         val texture = newTexture(GL_TEXTURE_2D, GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR)
@@ -175,17 +207,21 @@ class Renderer(private val assets: AssetManager) {
         val scale = minOf(1f, SAMPLE_EDGE.toFloat() / maxOf(source.width, source.height))
         val w = (source.width * scale).roundToInt().coerceAtLeast(1)
         val h = (source.height * scale).roundToInt().coerceAtLeast(1)
-        // Drawn on black, so see-through parts of a PNG count as black here just as they do on the GPU.
+        return LoadedPhoto(source, PhotoTexture(texture, source.width, source.height), pixelsOf(source, w, h), w, h).also { photo = it }
+    }
+
+    /** The photo at another size. Drawn on black, so see-through parts of a PNG count as black here just as they do on the GPU. */
+    private fun pixelsOf(source: Bitmap, w: Int, h: Int): IntArray {
         val small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         Canvas(small).apply {
             drawColor(Color.BLACK)
             scale(w.toFloat() / source.width, h.toFloat() / source.height)
             drawBitmap(source, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
         }
-        val pixels = IntArray(w * h)
-        small.getPixels(pixels, 0, w, 0, 0, w, h)
-        small.recycle()
-        return LoadedPhoto(source, PhotoTexture(texture, source.width, source.height), pixels, w, h).also { photo = it }
+        return IntArray(w * h).also {
+            small.getPixels(it, 0, w, 0, 0, w, h)
+            small.recycle()
+        }
     }
 
     private fun targetOf(w: Int, h: Int): Target {

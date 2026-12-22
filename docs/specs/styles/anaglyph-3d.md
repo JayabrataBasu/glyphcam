@@ -1,7 +1,7 @@
 # Anaglyph 3D
 Family: Light and colour (FRAME +)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
 See settings.
@@ -10,4 +10,4 @@ See settings.
 offset 0..60 (12), angle, mode [red-cyan/green-magenta]
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. The photo in its own colours with a small red and cyan shift at outlines.

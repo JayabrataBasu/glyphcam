@@ -1,7 +1,7 @@
 # Shear
 Family: Distort (FRAME strength not used; handles on canvas)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
 See settings.
@@ -10,4 +10,4 @@ See settings.
 amount -100..100 (30), period 25..300 (120), axis [horizontal/vertical]
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. Rows slid sideways in slow waves; the last pixel is repeated where the photo ends.

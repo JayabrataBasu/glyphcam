@@ -1,7 +1,7 @@
 # Gaussian Blur
 Family: Blur (FRAME; mix 0..100)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
 See settings.
@@ -10,4 +10,4 @@ See settings.
 radius 0..100 (20)
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. An even, wide blur.

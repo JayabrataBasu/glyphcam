@@ -35,9 +35,11 @@ class PrintsTest {
 
     /** A uniform with a wrong name or type is ignored by OpenGL without a word. */
     @Test fun everySettingReachesItsShader() {
-        for (style in frames + POST_EFFECTS + STYLE_BLUR) {
+        for (style in Registry.styles.filterIsInstance<FrameStyle>() + POST_EFFECTS + STYLE_BLUR) {
             val text = shader("frame.glsl") + shader("styles/${style.shader}.frag")
             for (setting in style.descriptor.settings) {
+                // Used by the style's own `make` step instead.
+                if (style.make != null && setting.group != "Blend" && setting.group != "Intensity") continue
                 val type = when (setting) {
                     is Slider -> "float"
                     is Choice, is Toggle -> "int"

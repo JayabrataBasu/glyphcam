@@ -1,7 +1,7 @@
 # Duotone
 Family: Light and colour (FRAME +)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
 See settings.
@@ -10,4 +10,4 @@ See settings.
 shadow col, highlight col, balance -100..100 (0)
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. Dark violet shadows, mustard highlights.

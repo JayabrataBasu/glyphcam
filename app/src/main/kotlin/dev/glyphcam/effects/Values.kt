@@ -11,6 +11,7 @@ class Values private constructor(
     /** Whether the effect has a setting called [id]. */
     fun has(id: String): Boolean = id in settings
 
+    fun get(id: String): Any = read(id)
     fun int(id: String): Int = read(id)
     fun string(id: String): String = read(id)
     fun bool(id: String): Boolean = read(id)
