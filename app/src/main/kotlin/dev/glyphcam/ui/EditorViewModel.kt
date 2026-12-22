@@ -255,6 +255,12 @@ class EditorViewModel @JvmOverloads constructor(
         historyChanged()
     }
 
+    /** Moves the centre of the style. Call [commit] at the end of the drag. */
+    fun moveCentre(x: Int, y: Int) {
+        show(state.copy(values = state.values.with("x", x).with("y", y)))
+        historyChanged()
+    }
+
     fun commit() {
         history.push(state)
         historyChanged()

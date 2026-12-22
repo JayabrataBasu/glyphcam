@@ -32,7 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.glyphcam.effects.EffectDescriptor
-import dev.glyphcam.effects.Slider
+import dev.glyphcam.effects.Values
 import dev.glyphcam.effects.post.COLOR_SETTINGS
 import dev.glyphcam.effects.post.LIGHTS
 import dev.glyphcam.effects.post.MASK
@@ -153,6 +153,7 @@ private fun EffectStrip(vm: EditorViewModel, shownId: String, onShow: (String) -
 fun touchesPicture(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor): Boolean = when (tool) {
     Tool.LIGHTS, Tool.MASK, Tool.TEXT -> true
     Tool.EFFECTS -> effect.id in vm.state.effects && effect.settings.any { it.id == "x" && it.visibleWhen(vm.settingsOf(effect)) }
+    Tool.STYLE -> vm.state.values.has("x")
     else -> false
 }
 
@@ -178,24 +179,25 @@ fun ToolOverlay(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, width
                 onMove = { p -> vm.state.mask.lastOrNull()?.let { vm.paint(vm.state.mask.dropLast(1) + it.to(p.x, p.y)) } },
             )
         }
-        Tool.TEXT -> OnePoint(vm, TEXT, width, height, shown = TEXT.id in vm.state.effects)
-        Tool.EFFECTS -> OnePoint(vm, effect, width, height, shown = true)
+        Tool.TEXT -> OnePoint(vm.settingsOf(TEXT), 1000, width, height, TEXT.id in vm.state.effects, vm::commit) { x, y ->
+            vm.setEffect(TEXT, vm.settingsOf(TEXT).with("x", x).with("y", y))
+        }
+        Tool.EFFECTS -> OnePoint(vm.settingsOf(effect), 100, width, height, true, vm::commit) { x, y ->
+            vm.setEffect(effect, vm.settingsOf(effect).with("x", x).with("y", y))
+        }
+        Tool.STYLE -> OnePoint(vm.state.values, 100, width, height, true, vm::commit, vm::moveCentre)
         else -> {}
     }
 }
 
 private fun thousandths(part: Float) = (part * 1000).roundToInt()
 
-/** The centre of an effect, or the place of the words: its settings `x` and `y`. */
+/** The centre of a style or effect, or the place of the words: the settings `x` and `y`, which go up to [most]. */
 @Composable
-private fun OnePoint(vm: EditorViewModel, effect: EffectDescriptor, width: Int, height: Int, shown: Boolean) {
-    val values = vm.settingsOf(effect)
-    val most = (effect.settings.first { it.id == "x" } as Slider).max
-    val place = { p: Offset ->
-        vm.setEffect(effect, vm.settingsOf(effect).with("x", (p.x * most).roundToInt()).with("y", (p.y * most).roundToInt()))
-    }
+private fun OnePoint(values: Values, most: Int, width: Int, height: Int, shown: Boolean, onDone: () -> Unit, onMove: (Int, Int) -> Unit) {
+    val place = { p: Offset -> onMove((p.x * most).roundToInt(), (p.y * most).roundToInt()) }
     PointsOverlay(
         width, height, if (shown) mapOf(0 to Offset(values.int("x").toFloat() / most, values.int("y").toFloat() / most)) else emptyMap(), 0,
-        onPick = {}, onMove = { _, p -> place(p) }, onDone = vm::commit, onTap = { if (shown) { place(it); vm.commit() } },
+        onPick = {}, onMove = { _, p -> place(p) }, onDone = onDone, onTap = { if (shown) { place(it); onDone() } },
     )
 }

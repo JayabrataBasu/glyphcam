@@ -20,7 +20,7 @@ vec4 style(vec2 p) {
         wind += w * there * smoothstep(limit - 0.1, limit + 0.25, luma(there));
         all += w;
     }
-    wind = wind / all * 2.2 * u_intensity / 100.0 * mix(1.0, 0.5 + strand, u_strands / 100.0);
+    wind = wind / all * 1.7 * u_intensity / 100.0 * mix(1.0, 0.4 + strand, u_strands / 100.0);
     // What is already bright stays as it is; the wind shows beyond it.
     return vec4(max(c, min(wind, 1.0)), 1.0);
 }
