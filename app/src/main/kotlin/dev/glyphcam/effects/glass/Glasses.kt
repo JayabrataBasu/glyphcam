@@ -55,7 +55,7 @@ val GLASSES: List<FrameStyle> = listOf(FrostedGlass, TintedGlass, Shatter, Vitri
 /** Written, but not in the app until the owner has seen how we would draw them. The site gives them all the id `liquidglass`. */
 val GLASS_DRAFTS: List<FrameStyle> = listOf(
     relief("crossreeded", "Cross Reeded", 1, scale = 32, refraction = 60, dispersion = 50),
-    relief("hammered", "Hammered", 2, scale = 60, refraction = 50),
+    relief("hammered", "Hammered", 2, scale = 30, refraction = 50),
     relief("diamondglass", "Diamond Glass", 3, scale = 44, refraction = 70, dispersion = 80, highlight = 18),
     relief("hexagonglass", "Hexagon", 4, scale = 36, refraction = 50, dispersion = 50),
     relief("rippleglass", "Ripple", 5, scale = 56, refraction = 55, dispersion = 40),

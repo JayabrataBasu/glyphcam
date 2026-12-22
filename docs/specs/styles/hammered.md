@@ -10,4 +10,4 @@ refraction through a height map: round hollows that meet in ridges
 size 5..200, refraction 0..100, dispersion 0..100, frost 0..100, highlight 0..100, angle, variation (defaults per style in `Glasses.kt`)
 
 ## Reference
-The site's preview did not load on 2026-12-23 (broken image). Drawn from the name.
+Upgrade-window preview, viewed 2026-12-23. Small shallow dents all over, light on one side; outlines torn into small coloured pieces.
