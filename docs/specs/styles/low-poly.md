@@ -1,13 +1,13 @@
 # Low Poly
 Family: Geometric (FRAME +; Iso Extrude also CELL)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: confirmed (2026-12-23)
 
 ## Method
 Delaunay on edge-weighted points
 
 ## Settings (our design; shared FRAME/CELL settings in `../shared-effects-extras.md` also apply)
-points 100..5000 (900), edge bias 0..100 (60), wire 0..5 (0), seed
+points 100..5000 (900), follow outlines 0..100 (45), line width 0..5 (1), line strength 0..100 (20), line colour, variation
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. Flat triangles, each in one colour, with very fine light seams.

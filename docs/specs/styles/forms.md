@@ -1,13 +1,13 @@
 # Forms
 Family: Geometric (FRAME +; Iso Extrude also CELL)
 Evidence: N (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: still unsure (preview seen 2026-12-23; waiting for the owner's yes)
 
 ## Method
-Bauhaus shapes by tone
+One small form per cell in the photo's colour, larger where it is bright.
 
 ## Settings (our design; shared FRAME/CELL settings in `../shared-effects-extras.md` also apply)
-cell 8..100 (32), shapes [mix/circle/square/triangle], palette, rotation 0..100 (50), variant 1..7, seed
+cell 12..150 (41), form [star/flower/ring/triangle/square/cross/mixed], size 20..200 (100), size by tone 0..100 (80), random turn 0..100 (0), background, photo behind 0..100 (0), variation
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. Six-armed stars in rows on near black, in the photo's colours, brighter and larger in bright places.

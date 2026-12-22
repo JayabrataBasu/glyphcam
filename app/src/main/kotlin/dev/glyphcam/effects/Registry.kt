@@ -12,6 +12,7 @@ import dev.glyphcam.effects.character.Keycap
 import dev.glyphcam.effects.character.Lines
 import dev.glyphcam.effects.character.Mixed
 import dev.glyphcam.effects.glass.GLASSES
+import dev.glyphcam.effects.geometric.GEOMETRY
 import dev.glyphcam.effects.material.MATERIALS
 import dev.glyphcam.effects.print.Dither
 import dev.glyphcam.effects.print.PRINTS
@@ -32,5 +33,5 @@ object Registry {
         Characters, AsciiStudio, Keycap, Block, Dots, Mixed, Braille, Cross, Diamond, Lines, Diagonal,
         PixelArt, Mosaic, Lego, Voxel, HexMosaic, LedMatrix, Disco, Honeycomb,
         Dither,
-    ) + PRINTS + WARPS + SIGNALS + GLASSES + MATERIALS
+    ) + PRINTS + WARPS + SIGNALS + GLASSES + MATERIALS + GEOMETRY
 }
