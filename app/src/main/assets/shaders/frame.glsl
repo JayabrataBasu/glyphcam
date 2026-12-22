@@ -37,6 +37,17 @@ float hills(vec2 p, int use) {
     return mix(mix(rnd(i, use), rnd(i + vec2(1, 0), use), f.x), mix(rnd(i + vec2(0, 1), use), rnd(i + vec2(1, 1), use), f.x), f.y);
 }
 
+// Rough hills: each layer half as large and half as high as the one before.
+float rough(vec2 p, int use) {
+    float sum = 0.0, high = 0.5333;
+    for (int i = 0; i < 4; i++) {
+        sum += high * hills(p, use + i);
+        p = mat2(1.6, 1.2, -1.2, 1.6) * p;
+        high *= 0.5;
+    }
+    return sum;
+}
+
 vec2 turn(vec2 p, float degrees) {
     float a = radians(degrees);
     return vec2(cos(a) * p.x + sin(a) * p.y, -sin(a) * p.x + cos(a) * p.y);
