@@ -16,8 +16,8 @@ class FrameRenderer(assets: AssetManager, private val vertex: String) {
     private val programs = HashMap<String, Program>()
     private lateinit var current: Program
 
-    /** [unit] is how many output pixels one step of a size setting is. */
-    fun load(style: FrameStyle, photo: PhotoTexture, values: Values, outW: Int, outH: Int, unit: Float, seed: Int) {
+    /** [unit] is how many output pixels one step of a size setting is; [keepAlpha] for pictures that may be see-through. */
+    fun load(style: FrameStyle, photo: PhotoTexture, values: Values, outW: Int, outH: Int, unit: Float, seed: Int, keepAlpha: Boolean = false) {
         val program = programs.getOrPut(style.shader) { Program(vertex, shared + read("styles/${style.shader}.frag")) }
         current = program
         program.use()
@@ -26,6 +26,12 @@ class FrameRenderer(assets: AssetManager, private val vertex: String) {
         program.set("uSize", outW / unit, outH / unit)
         program.set("uTexels", photo.width / (outW / unit))
         program.set("uSeed", seed)
+        program.set("uKeepAlpha", if (keepAlpha) 1 else 0)
+        // What an effect has no setting for; the program may have been used by a style that does.
+        program.set("u_strength", 100f)
+        program.set("u_frameBlend", 0)
+        program.set("u_brightness", 0f)
+        program.set("u_contrast", 0f)
         for (setting in style.descriptor.settings) {
             val name = "u_${setting.id}"
             when (setting) {

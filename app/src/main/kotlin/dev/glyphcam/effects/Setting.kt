@@ -53,6 +53,8 @@ class TextInput(
     override val id: String, override val label: String, override val group: String,
     override val default: String,
     override val visibleWhen: (Values) -> Boolean = always,
+    /** The most lines the box shows; above 1 the user can start new lines. */
+    val lines: Int = 1,
 ) : Setting {
     override fun accept(value: Any): Any? = value as? String
 }

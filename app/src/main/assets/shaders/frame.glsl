@@ -9,6 +9,7 @@ uniform float uUnit;                 // output pixels per unit
 uniform vec2 uSize;                  // of the whole picture, in units
 uniform float uTexels;               // photo pixels per unit
 uniform int uSeed;
+uniform bool uKeepAlpha;             // the picture may be see-through: true for effects, false for styles
 uniform float u_strength;
 uniform int u_frameBlend;
 uniform float u_brightness;
@@ -48,6 +49,24 @@ vec3 photoAt(vec2 p, float wide) {
 }
 vec3 pic(vec2 p, float wide) { return toned(photoAt(p, wide)); }
 
+// Effects on see-through pictures: how much there is at p, and what an effect leaves of it (below 0: as it was).
+float seen = -1.0;
+float alphaAt(vec2 p, float wide) {
+    return uKeepAlpha ? textureLod(uPhoto, p / uSize, log2(max(max(wide, 1.0 / uUnit) * uTexels, 1.0))).a : 1.0;
+}
+float softAlpha(vec2 p, float radius) {
+    if (!uKeepAlpha || radius <= 0.0) return alphaAt(p, 0.0);
+    float sum = 0.0, all = 0.0;
+    for (int i = 0; i < 16; i++) {
+        float r = sqrt((float(i) + 0.5) / 16.0), a = float(i) * 2.39996323, w = 1.2 - r * r;
+        sum += w * alphaAt(p + radius * r * vec2(cos(a), sin(a)), radius * 0.5);
+        all += w;
+    }
+    return sum / all;
+}
+// Light spreads past the edge of what gives it.
+float lightAlpha(vec2 p, vec3 c) { return max(alphaAt(p, 0.0), min(max(c.r, max(c.g, c.b)), 1.0)); }
+
 // A round, smooth blur: small averages spread over a disc.
 vec3 soft(vec2 p, float radius) {
     if (radius <= 0.0) return pic(p, 0.0);
@@ -68,6 +87,13 @@ float edge(vec2 p, float reach) {
     vec3 x = pic(p + vec2(reach, 0), reach) - pic(p - vec2(reach, 0), reach);
     vec3 y = pic(p + vec2(0, reach), reach) - pic(p - vec2(0, reach), reach);
     return sqrt(dot(x, x) + dot(y, y)) / 1.7320508;
+}
+
+// The photo at a place that was moved there from p: averaged over as much as the move squeezed together.
+vec3 movedPic(vec2 from) {
+    float wide = max(length(dFdx(from)), length(dFdy(from)));
+    seen = alphaAt(from, min(wide, 12.0));
+    return pic(from, min(wide, 12.0));
 }
 
 // 1 inside, 0 outside; d is the distance outside an edge in units, softened over one output pixel.
@@ -110,5 +136,10 @@ void main() {
     vec3 photo = photoAt(p, 0.0);
     vec4 drawn = style(p);
     color = vec4(mix(photo, blended(photo, clamp(drawn.rgb, 0.0, 1.0)), u_strength / 100.0 * drawn.a), 1.0);
+    if (uKeepAlpha) {
+        // Colours are already multiplied by their alpha, so they can never be larger.
+        float a = seen < 0.0 ? alphaAt(p, 0.0) : seen;
+        color = vec4(min(color.rgb, a), a);
+    }
 }
 

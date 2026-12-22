@@ -29,9 +29,10 @@ class Renderer(private val assets: AssetManager) {
     private var tools: Tools? = null
     private var photo: LoadedPhoto? = null
     private var target: Target? = null
+    private var other: Target? = null
     private var readBack: ByteBuffer = ByteBuffer.allocateDirect(0)
 
-    private class Tools(val marks: MarkRenderer, val frames: FrameRenderer, val backdrop: Backdrop, val largestTexture: Int)
+    private class Tools(val masks: MaskRenderer, val marks: MarkRenderer, val frames: FrameRenderer, val backdrop: Backdrop, val largestTexture: Int)
 
     /** The current photo on the GPU, and a small copy for measuring cells. */
     private class LoadedPhoto(val source: Bitmap, val texture: PhotoTexture, val small: IntArray, val smallW: Int, val smallH: Int) {
@@ -50,10 +51,12 @@ class Renderer(private val assets: AssetManager) {
      * Blocks until the picture is ready; do not call on the UI thread. [photo] must not change afterwards.
      * A picture with a side longer than [maxTile] is drawn in tiles and put together.
      * [magnify] enlarges the marks of a [FrameStyle], for pictures too small to show them.
+     * [mask] limits the style to a part of the picture. [passes] are effects over the finished picture.
+     * Both look at the whole of it, so with them it is never drawn in tiles.
      */
     fun render(
         photo: Bitmap, style: Style, values: Values, outW: Int, outH: Int, seed: Int = 1, maxTile: Int = MAX_TILE,
-        magnify: Float = 1f,
+        magnify: Float = 1f, passes: List<Pair<FrameStyle, Values>> = emptyList(), mask: Mask? = null,
     ): Bitmap = thread.run {
         val tools = tools ?: makeTools().also { tools = it }
         val loaded = load(photo)
@@ -69,12 +72,49 @@ class Renderer(private val assets: AssetManager) {
                 tools.frames::draw
             }
         }
+        if (passes.isNotEmpty() || mask != null) return@run withEffects(tools, draw, passes, mask, loaded.texture, outW, outH, seed)
         val limit = minOf(maxTile, tools.largestTexture)
         if (outW <= limit && outH <= limit) {
             val target = targetOf(outW, outH)
             draw(target, 0, 0)
             read(target)
         } else drawTiles(outW, outH, limit, draw)
+    }
+
+    private fun withEffects(
+        tools: Tools, draw: (Target, Int, Int) -> Unit, passes: List<Pair<FrameStyle, Values>>, mask: Mask?, photo: PhotoTexture,
+        outW: Int, outH: Int, seed: Int,
+    ): Bitmap {
+        if (maxOf(outW, outH) > tools.largestTexture) throw RenderException("too large to draw with effects")
+        var from = targetOf(outW, outH)
+        var to = other?.takeIf { it.width == outW && it.height == outH } ?: run {
+            other?.delete()
+            other = null
+            Target(outW, outH).also { other = it }
+        }
+        try {
+            draw(from, 0, 0)
+            if (mask != null) {
+                tools.masks.draw(from, photo, mask, to)
+                from = to.also { to = from }
+            }
+            for ((effect, values) in passes) {
+                from.makeSmallerCopies()
+                tools.frames.load(effect, PhotoTexture(from.texture, outW, outH), values, outW, outH, outW / 1080f, seed, keepAlpha = true)
+                tools.frames.draw(to, 0, 0)
+                from = to.also { to = from }
+            }
+            return read(from)
+        } finally {
+            // Large exports would otherwise hold on to hundreds of megabytes.
+            if (maxOf(outW, outH) > PREVIEW_EDGE) {
+                target?.delete()
+                target = null
+                other?.delete()
+                other = null
+                readBack = ByteBuffer.allocateDirect(0)
+            }
+        }
     }
 
     private fun drawTiles(outW: Int, outH: Int, limit: Int, draw: (Target, Int, Int) -> Unit): Bitmap {
@@ -99,6 +139,7 @@ class Renderer(private val assets: AssetManager) {
 
     fun close() = thread.close {
         target?.delete()
+        other?.delete()
         photo?.let { deleteTexture(it.texture.texture) }
         tools?.run { marks.delete(); backdrop.delete() }
     }
@@ -112,6 +153,7 @@ class Renderer(private val assets: AssetManager) {
         glDisable(GL_BLEND)
         glDisable(GL_DITHER)
         return Tools(
+            MaskRenderer(Program(vertex, text("mask.frag"))),
             MarkRenderer(Program(vertex, text("marks.frag"))),
             FrameRenderer(assets, vertex),
             Backdrop(Program(vertex, text("blur.frag"))),

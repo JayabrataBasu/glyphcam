@@ -53,13 +53,15 @@ import dev.glyphcam.effects.Slider as SliderSetting
 
 /** Controls for any effect, built from its descriptor: one tab per group of settings. */
 @Composable
-fun SettingsPanel(effect: EffectDescriptor, values: Values, onChange: (String, Any) -> Unit, onDone: () -> Unit) {
+fun SettingsPanel(effect: EffectDescriptor, values: Values, onChange: (String, Any) -> Unit, onDone: () -> Unit, header: @Composable () -> Unit = {}) {
     val groups = effect.settings.map { it.group }.distinct()
     var chosen by remember { mutableStateOf<String?>(null) }
     // Opens on the style's own settings, which come right after the backdrop.
     val group = chosen?.takeIf { it in groups } ?: groups.firstOrNull { it != "Backdrop" } ?: groups.first()
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Panel)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp, 12.dp, 0.dp)) {
+        header()
+        // One group needs no tabs.
+        if (groups.size > 1) Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp, 12.dp, 0.dp)) {
             for (name in groups) Column(
                 Modifier.weight(1f).clip(CircleShape).clickable(role = Role.Tab) { chosen = name }
                     .semantics { selected = name == group }.padding(vertical = 10.dp),
@@ -126,10 +128,11 @@ private fun TextRow(setting: TextInput, value: String, onChange: (Any) -> Unit, 
         value, onChange,
         Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) onDone() },
         label = { Text(setting.label) },
-        singleLine = true,
+        singleLine = setting.lines == 1,
+        maxLines = setting.lines,
         textStyle = Mono.copy(fontSize = 15.sp),
         shape = RoundedCornerShape(14.dp),
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = if (setting.lines == 1) ImeAction.Done else ImeAction.Default),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
     )
 }

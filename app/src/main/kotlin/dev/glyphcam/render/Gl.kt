@@ -85,6 +85,14 @@ class Target(val width: Int, val height: Int, pixels: Buffer? = null) {
         glDrawArrays(GL_TRIANGLES, 0, 3)
     }
 
+    /** Makes the smaller copies that shaders average with. Call after drawing and before reading it as a photo. */
+    fun makeSmallerCopies() {
+        glActiveTexture(GL_TEXTURE0 + SPARE_UNIT)
+        glBindTexture(GL_TEXTURE_2D, texture)
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR)
+        glGenerateMipmap(GL_TEXTURE_2D)
+    }
+
     fun delete() {
         glDeleteFramebuffers(1, frame, 0)
         deleteTexture(texture)

@@ -11,8 +11,13 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dev.glyphcam.effects.CellStyle
+import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.post.MASK
+import dev.glyphcam.effects.post.MaskShape
+import dev.glyphcam.render.drawLook
 import dev.glyphcam.export.Format
 import dev.glyphcam.export.export
 import dev.glyphcam.export.exportSize
@@ -61,7 +66,7 @@ class EditorViewModel @JvmOverloads constructor(
     draw: Draw? = null,
 ) : AndroidViewModel(app) {
     private val renderer by lazy { Renderer(app.assets) }
-    private val draw: Draw = draw ?: { photo, s, w, h -> renderer.render(photo, styleOf(s.styleId), s.values, w, h, s.seed) }
+    private val draw: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h) }
 
     private val drawSmall: Draw = draw ?: { photo, s, w, h -> renderer.render(photo, styleOf(s.styleId), s.values, w, h, s.seed, magnify = 3f) }
 
@@ -222,6 +227,34 @@ class EditorViewModel @JvmOverloads constructor(
         historyChanged()
     }
 
+    /** Changes a setting of an effect or of Color, switching it on if it was off. */
+    fun editEffect(effect: EffectDescriptor, id: String, value: Any) {
+        setEffect(effect, settingsOf(effect).choose(id, value))
+    }
+
+    fun setEffect(effect: EffectDescriptor, values: Values) {
+        show(state.copy(effects = state.effects + (effect.id to values)))
+        historyChanged()
+    }
+
+    /** What effects were set to when they were switched off, so that switching off and on again changes nothing. */
+    private val switchedOff = HashMap<String, Values>()
+
+    fun settingsOf(effect: EffectDescriptor): Values = state.effects[effect.id] ?: switchedOff[effect.id] ?: effect.defaults()
+
+    fun switchEffect(effect: EffectDescriptor, on: Boolean) {
+        val values = settingsOf(effect)
+        if (!on) switchedOff[effect.id] = values
+        show(state.copy(effects = if (on) state.effects + (effect.id to values) else state.effects - effect.id))
+        commit()
+    }
+
+    /** Replaces the painted shapes, switching the mask on. */
+    fun paint(shapes: List<MaskShape>) {
+        show(state.copy(effects = state.effects + (MASK.id to settingsOf(MASK)), mask = shapes))
+        historyChanged()
+    }
+
     fun commit() {
         history.push(state)
         historyChanged()
@@ -229,7 +262,7 @@ class EditorViewModel @JvmOverloads constructor(
 
     fun chooseStyle(id: String) {
         if (id == state.styleId) return
-        show(EditorState(id, styleOf(id).descriptor.defaults(), state.seed))
+        show(state.copy(styleId = id, values = styleOf(id).descriptor.defaults()))
         commit()
     }
 

@@ -36,11 +36,15 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.glyphcam.effects.post.POST_EFFECTS
 
 @Composable
 fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
     var comparing by remember { mutableStateOf(false) }
     var saving by rememberSaveable { mutableStateOf(false) }
+    var tool by rememberSaveable { mutableStateOf(Tool.STYLE) }
+    var effectId by rememberSaveable { mutableStateOf(POST_EFFECTS.firstOrNull { it.descriptor.id in vm.state.effects }?.descriptor?.id ?: "blur") }
+    val effect = POST_EFFECTS.first { it.descriptor.id == effectId }.descriptor
     BackHandler(onBack = vm::back)
     if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, onClose = { saving = false; vm.exportSeen() })
 
@@ -66,7 +70,9 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val shown = if (comparing) cropped else vm.preview
-            if (shown == null) CircularProgressIndicator() else ZoomableImage(shown, resetKey = cropped)
+            val touching = touchesPicture(vm, tool, effect)
+            if (shown == null) CircularProgressIndicator() else ZoomableImage(shown, resetKey = cropped to touching)
+            if (shown != null && touching && !comparing) ToolOverlay(vm, tool, effect, cropped.width, cropped.height)
         }
         exportNotice(vm.exportState, saving)?.let {
             Text(
@@ -80,8 +86,8 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
                 color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
             )
         }
-        StyleStrip(vm.state.styleId, vm.thumbnails, vm::chooseStyle)
-        SettingsPanel(styleOf(vm.state.styleId).descriptor, vm.state.values, onChange = vm::edit, onDone = vm::commit)
+        ToolTabs(tool) { tool = it }
+        ToolPanel(vm, tool, effect) { effectId = it }
     }
 }
 
