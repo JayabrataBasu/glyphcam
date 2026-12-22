@@ -10,6 +10,7 @@ import android.opengl.GLES31.*
 import android.opengl.GLUtils
 import dev.glyphcam.cells.CellGrid
 import dev.glyphcam.cells.GridSpec
+import dev.glyphcam.cells.Marks
 import dev.glyphcam.cells.RectLayout
 import dev.glyphcam.cells.gridSpec
 import dev.glyphcam.cells.sampleGrid
@@ -68,8 +69,7 @@ class Renderer(private val assets: AssetManager) {
         val loaded = load(photo)
         val draw: (Target, Int, Int) -> Unit = when (style) {
             is CellStyle -> {
-                val spec = gridSpec(outW, outH, values.int("size"), style.layout(values))
-                val marks = style.plan(loaded.cells(spec, style.samplesX, style.samplesY, outW, outH), values, seed)
+                val (spec, marks) = plan(loaded, style, values, outW, outH, seed)
                 tools.marks.load(marks, spec, tools.backdrop.prepare(loaded.texture, values, outW), values, outW, outH)
                 tools.marks::draw
             }
@@ -86,6 +86,17 @@ class Renderer(private val assets: AssetManager) {
             draw(target, 0, 0)
             read(target)
         } else drawTiles(outW, outH, limit, draw)
+    }
+
+    private fun plan(loaded: LoadedPhoto, style: CellStyle, values: Values, outW: Int, outH: Int, seed: Int): Pair<GridSpec, Marks> {
+        val spec = gridSpec(outW, outH, values.int("size"), style.layout(values))
+        return spec to style.plan(loaded.cells(spec, style.samplesX, style.samplesY, outW, outH), values, seed)
+    }
+
+    /** Only the marks of a style, not drawn. Blocks like [render]. */
+    fun marks(photo: Bitmap, style: CellStyle, values: Values, outW: Int, outH: Int, seed: Int): Marks = thread.run {
+        if (tools == null) tools = makeTools()
+        plan(load(photo), style, values, outW, outH, seed).second
     }
 
     /** The picture worked out by a style's own `make` step, kept until something it depends on changes. */

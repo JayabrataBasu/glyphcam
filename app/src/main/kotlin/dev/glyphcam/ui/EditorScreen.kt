@@ -37,6 +37,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.glyphcam.effects.post.POST_EFFECTS
+import dev.glyphcam.export.canBeText
 
 @Composable
 fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
@@ -47,7 +48,7 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
     var effectId by rememberSaveable { mutableStateOf(POST_EFFECTS.firstOrNull { it.descriptor.id in vm.state.effects }?.descriptor?.id ?: "blur") }
     val effect = POST_EFFECTS.first { it.descriptor.id == effectId }.descriptor
     BackHandler(onBack = vm::back)
-    if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, onClose = { saving = false; vm.exportSeen() })
+    if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, if (canBeText(styleOf(vm.state.styleId))) vm::exportText else null, onClose = { saving = false; vm.exportSeen() })
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {

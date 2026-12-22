@@ -20,7 +20,13 @@ import dev.glyphcam.effects.post.MASK
 import dev.glyphcam.effects.post.MaskShape
 import dev.glyphcam.render.drawLook
 import dev.glyphcam.export.Format
+import dev.glyphcam.export.FOLDER
+import dev.glyphcam.export.TEXT_FOLDER
+import dev.glyphcam.export.TextColours
+import dev.glyphcam.export.TextKind
 import dev.glyphcam.export.export
+import dev.glyphcam.export.exportText
+import dev.glyphcam.export.textExport
 import dev.glyphcam.export.exportSize
 import dev.glyphcam.photo.CropBox
 import dev.glyphcam.photo.CropDraft
@@ -407,12 +413,38 @@ class EditorViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             val result = export(getApplication(), picture, state, scale, format, draw)
             exportState = result.fold(
-                onSuccess = { ExportState.Saved },
+                onSuccess = { ExportState.Saved(FOLDER) },
                 onFailure = {
                     val (w, h) = exportSize(picture.width, picture.height, scale)
                     val reason = if (it is OutOfMemoryError) "not enough memory" else it.message ?: "unknown error"
                     ExportState.Failed("$w × $h could not be saved: $reason", (scale - 1).takeIf { s -> s >= 1 })
                 },
+            )
+        }
+    }
+
+    /** Saves the characters of a character style as a text file. */
+    fun exportText(kind: TextKind, colours: TextColours) {
+        val picture = cropped ?: return
+        val look = state
+        val style = styleOf(look.styleId) as? CellStyle ?: return
+        if (exportState == ExportState.Working) return
+        exportState = ExportState.Working
+        viewModelScope.launch {
+            val result = try {
+                val text = withContext(Dispatchers.Default) {
+                    val (w, h) = fitWithin(picture.width, picture.height, PREVIEW_EDGE)
+                    val marks = renderer.marks(picture, style, look.values, w, h, look.seed)
+                    textExport(marks, style.aspect(look.values), kind, colours, marks.background)
+                }
+                exportText(getApplication(), text, kind)
+            } catch (e: RuntimeException) {
+                if (e is CancellationException) throw e
+                Result.failure(e)
+            }
+            exportState = result.fold(
+                onSuccess = { ExportState.Saved(TEXT_FOLDER) },
+                onFailure = { ExportState.Failed("The file could not be saved: ${it.message}", null) },
             )
         }
     }
