@@ -1,0 +1,117 @@
+package dev.glyphcam.render
+
+import android.content.res.AssetManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.opengl.GLES31.*
+import android.opengl.GLUtils
+import dev.glyphcam.cells.CellGrid
+import dev.glyphcam.cells.gridSize
+import dev.glyphcam.cells.sampleCells
+import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.Values
+import java.nio.ByteBuffer
+import kotlin.math.roundToInt
+
+private const val SAMPLE_EDGE = 1440
+
+/** Turns a photo, a style and its settings into a picture. Used for both the preview and the export. */
+class Renderer(private val assets: AssetManager) {
+    private val thread = RenderThread()
+    private var tools: Tools? = null
+    private var photo: LoadedPhoto? = null
+    private var target: Target? = null
+    private var readBack: ByteBuffer = ByteBuffer.allocateDirect(0)
+
+    private class Tools(val marks: MarkRenderer, val backdrop: Backdrop)
+
+    /** The current photo on the GPU, and a small copy for measuring cells. */
+    private class LoadedPhoto(val source: Bitmap, val texture: PhotoTexture, val small: IntArray, val smallW: Int, val smallH: Int) {
+        var grid: CellGrid? = null
+
+        fun cells(cols: Int, rows: Int): CellGrid =
+            grid?.takeIf { it.cols == cols && it.rows == rows }
+                ?: sampleCells(small, smallW, smallH, cols, rows).also { grid = it }
+    }
+
+    /** Blocks until the picture is ready; do not call on the UI thread. [photo] must not change afterwards. */
+    fun render(photo: Bitmap, style: Style, values: Values, outW: Int, outH: Int, seed: Int = 1): Bitmap = thread.run {
+        val tools = tools ?: makeTools().also { tools = it }
+        val loaded = load(photo)
+        val (cols, rows) = gridSize(outW, outH, values.int("size"), style.cellAspect)
+        val marks = style.plan(loaded.cells(cols, rows), values, seed)
+        val backdrop = tools.backdrop.prepare(loaded.texture, values, outW)
+        tools.marks.load(marks, backdrop, values, outW, outH)
+        val target = targetOf(outW, outH)
+        tools.marks.draw(target, 0, 0)
+        read(target)
+    }
+
+    fun close() = thread.close {
+        target?.delete()
+        photo?.let { deleteTexture(it.texture.texture) }
+        tools?.run { marks.delete(); backdrop.delete() }
+    }
+
+    private fun makeTools(): Tools {
+        fun text(name: String) = assets.open("shaders/$name").bufferedReader().use { it.readText() }
+        val vertex = text("fullscreen.vert")
+        val array = IntArray(1)
+        glGenVertexArrays(1, array, 0)
+        glBindVertexArray(array[0])
+        glDisable(GL_BLEND)
+        glDisable(GL_DITHER)
+        return Tools(
+            MarkRenderer(Program(vertex, text("marks.frag"))),
+            Backdrop(Program(vertex, text("blur.frag"))),
+        )
+    }
+
+    private fun load(source: Bitmap): LoadedPhoto {
+        photo?.let {
+            if (it.source === source) return it
+            deleteTexture(it.texture.texture)
+            tools?.backdrop?.delete()
+            photo = null
+        }
+        val texture = newTexture(GL_TEXTURE_2D, GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR)
+        GLUtils.texImage2D(GL_TEXTURE_2D, 0, source, 0)
+        glGenerateMipmap(GL_TEXTURE_2D)
+        checkGl("load the photo")
+        val scale = minOf(1f, SAMPLE_EDGE.toFloat() / maxOf(source.width, source.height))
+        val w = (source.width * scale).roundToInt().coerceAtLeast(1)
+        val h = (source.height * scale).roundToInt().coerceAtLeast(1)
+        // Drawn on black, so see-through parts of a PNG count as black here just as they do on the GPU.
+        val small = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        Canvas(small).apply {
+            drawColor(Color.BLACK)
+            scale(w.toFloat() / source.width, h.toFloat() / source.height)
+            drawBitmap(source, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+        }
+        val pixels = IntArray(w * h)
+        small.getPixels(pixels, 0, w, 0, 0, w, h)
+        small.recycle()
+        return LoadedPhoto(source, PhotoTexture(texture, source.width, source.height), pixels, w, h).also { photo = it }
+    }
+
+    private fun targetOf(w: Int, h: Int): Target {
+        target?.let {
+            if (it.width == w && it.height == h) return it
+            it.delete()
+            target = null
+        }
+        return Target(w, h).also { target = it }
+    }
+
+    private fun read(from: Target): Bitmap {
+        val size = from.width * from.height * 4
+        if (readBack.capacity() != size) readBack = ByteBuffer.allocateDirect(size)
+        readBack.rewind()
+        glReadPixels(0, 0, from.width, from.height, GL_RGBA, GL_UNSIGNED_BYTE, readBack)
+        checkGl("read a ${from.width} x ${from.height} picture back")
+        readBack.rewind()
+        return Bitmap.createBitmap(from.width, from.height, Bitmap.Config.ARGB_8888).apply { copyPixelsFromBuffer(readBack) }
+    }
+}

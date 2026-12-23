@@ -1,0 +1,103 @@
+package dev.glyphcam
+
+import android.graphics.Bitmap
+import android.graphics.Color
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.character.Characters
+import dev.glyphcam.render.Renderer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class RenderTest {
+    private val renderer = Renderer(InstrumentationRegistry.getInstrumentation().targetContext.assets)
+
+    @After fun close() = renderer.close()
+
+    private fun flat(color: Int, w: Int = 100, h: Int = 100) =
+        Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+
+    private fun values(style: Style, vararg changes: Pair<String, Any>): Values =
+        changes.fold(style.descriptor.defaults()) { v, (id, value) -> v.with(id, value) }
+
+    private fun render(photo: Bitmap, vararg changes: Pair<String, Any>, w: Int = photo.width, h: Int = photo.height, seed: Int = 1) =
+        renderer.render(photo, Characters, values(Characters, *changes), w, h, seed)
+
+    private fun pixels(b: Bitmap) = IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
+
+    @Test fun whiteOnBlackHasBoth() {
+        val out = render(flat(Color.WHITE), "backdrop" to "Solid Black", "size" to 80)
+        assertEquals(100 to 100, out.width to out.height)
+        val p = pixels(out)
+        assertTrue(p.any { it == Color.BLACK })
+        assertTrue(p.any { it != Color.BLACK })
+    }
+
+    @Test fun zeroOpacityIsAllBackdrop() =
+        assertTrue(pixels(render(flat(Color.WHITE), "backdrop" to "Solid Black", "opacity" to 0)).all { it == Color.BLACK })
+
+    @Test fun noBackdropIsTransparentBetweenMarks() {
+        val p = pixels(render(flat(Color.WHITE), "backdrop" to "None (Transparent)", "size" to 80, w = 1080, h = 1080))
+        assertTrue(p.any { Color.alpha(it) == 0 })
+        assertTrue(p.any { Color.alpha(it) == 255 })
+    }
+
+    @Test fun sameSeedSamePixels() {
+        val a = render(flat(Color.WHITE), "randomize" to true, "backdrop" to "Solid Black", seed = 1)
+        assertTrue(a.sameAs(render(flat(Color.WHITE), "randomize" to true, "backdrop" to "Solid Black", seed = 1)))
+        assertFalse(a.sameAs(render(flat(Color.WHITE), "randomize" to true, "backdrop" to "Solid Black", seed = 2)))
+    }
+
+    @Test fun originalBackdropKeepsThePhotoTheRightWayUp() {
+        val photo = flat(Color.BLACK).apply { for (y in 0 until 50) for (x in 0 until 50) setPixel(x, y, Color.RED) }
+        val out = render(photo, "backdrop" to "Original Image", "opacity" to 0)
+        assertEquals(Color.RED, out.getPixel(10, 10))
+        assertEquals(Color.BLACK, out.getPixel(90, 10))
+        assertEquals(Color.BLACK, out.getPixel(10, 90))
+    }
+
+    @Test fun softnessBlursAndBackdropOpacityDims() {
+        val photo = flat(Color.BLACK).apply { for (y in 0 until 100) for (x in 0 until 50) setPixel(x, y, Color.WHITE) }
+        fun edge(vararg c: Pair<String, Any>) =
+            render(photo, "backdrop" to "Blurred Image", "opacity" to 0, *c, w = 1080, h = 1080)
+        assertTrue(Color.green(edge("softness" to 0).getPixel(500, 540)) > 250)
+        val soft = edge("softness" to 60)
+        // A 60 px Gaussian, 40 px inside the bright side of the edge: about 75 % bright.
+        assertEquals(0.75f, Color.green(soft.getPixel(500, 540)) / 255f, 0.06f)
+        assertTrue(Color.green(soft.getPixel(5, 540)) > 245)
+        assertEquals(128f, Color.green(edge("backdropOpacity" to 50).getPixel(100, 540)).toFloat(), 2f)
+    }
+
+    @Test fun blendModesDiffer() {
+        val photo = flat(Color.rgb(200, 120, 60))
+        val results = listOf("Normal", "Overlay", "Color Dodge", "Screen", "Lighter").map {
+            pixels(render(photo, "backdrop" to "Original Image", "blend" to it, "chars" to "█", "contrast" to 0))[5050]
+        }
+        assertEquals(results.toString(), 5, results.toSet().size)
+    }
+
+    @Test fun dotGridAddsMarks() {
+        val plain = render(flat(Color.WHITE), "backdrop" to "Solid Black", "opacity" to 0)
+        val dots = render(flat(Color.WHITE), "backdrop" to "Solid Black", "opacity" to 0, "dotGrid" to true)
+        assertFalse(plain.sameAs(dots))
+    }
+
+    @Test fun fullBlocksLeaveNoSeams() {
+        val out = render(flat(Color.WHITE), "backdrop" to "Solid Black", "chars" to "█", "size" to 11, w = 1080, h = 1080)
+        assertTrue(pixels(out).all { it == Color.WHITE })
+    }
+
+    @Test fun oddCharactersAndShapesRender() {
+        for (chars in listOf("", "   ", "🙂", "ﾎﾈ⣿é漢")) render(flat(Color.WHITE), "chars" to chars)
+        render(flat(Color.WHITE, 1, 1))
+        render(flat(Color.WHITE, 4000, 50))
+        render(flat(Color.WHITE, 50, 4000))
+    }
+}
