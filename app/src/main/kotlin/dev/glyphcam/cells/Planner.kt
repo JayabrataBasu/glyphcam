@@ -12,7 +12,11 @@ class CellTones(
     val visible: BooleanArray,
     /** Mark colour after brightness and contrast. */
     val color: IntArray,
-)
+    private val curve: IntArray,
+) {
+    /** Applies brightness and contrast to a brightness of 0..1. */
+    fun adjust(l: Float): Float = curve[(l * 255).roundToInt()] / 255f
+}
 
 private const val PERCENTILE = 0.95f
 private const val DARKEST_WHITE = 0.25f
@@ -52,6 +56,7 @@ fun tone(grid: CellGrid, values: Values): CellTones {
             val c = grid.color[it]
             (0xFF shl 24) or (adjust[c shr 16 and 0xFF] shl 16) or (adjust[c shr 8 and 0xFF] shl 8) or adjust[c and 0xFF]
         },
+        curve = adjust,
     )
 }
 
@@ -88,15 +93,24 @@ fun cellRandom(seed: Int, cell: Int, stream: Int = 0): Float {
     return (h ushr 8) / 16777216f
 }
 
+/**
+ * The character for a density, or a random one that is not empty if [random] is 0..1 instead of negative.
+ * A space if there is none.
+ */
+fun pickGlyph(ramp: IntArray, density: Float, random: Float): Int {
+    if (ramp.isEmpty()) return ' '.code
+    if (random < 0) return ramp[rampIndex(density, ramp.size)]
+    val inked = ramp.count { !isBlank(it) }
+    var skip = (random * inked).toInt()
+    for (c in ramp) if (!isBlank(c) && skip-- == 0) return c
+    return ' '.code
+}
+
 /** Fills [marks] with characters from [ramp] by density, or at random from it. */
 fun planGlyphs(marks: Marks, tones: CellTones, ramp: IntArray, randomize: Boolean, seed: Int) {
-    if (ramp.isEmpty()) return
-    val inked = ramp.filterNot(::isBlank)
-    if (inked.isEmpty()) return
     for (i in tones.density.indices) {
         if (!tones.visible[i]) continue
-        val glyph = if (randomize) inked[(cellRandom(seed, i) * inked.size).toInt()]
-        else ramp[rampIndex(tones.density[i], ramp.size)]
+        val glyph = pickGlyph(ramp, tones.density[i], if (randomize) cellRandom(seed, i) else -1f)
         if (isBlank(glyph)) continue
         marks.shape[i] = Shape.GLYPH
         marks.glyph[i] = glyph

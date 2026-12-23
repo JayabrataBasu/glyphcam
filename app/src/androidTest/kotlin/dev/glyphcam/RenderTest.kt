@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.character.AsciiStudio
 import dev.glyphcam.effects.character.Block
 import dev.glyphcam.effects.character.Braille
 import dev.glyphcam.effects.character.Characters
@@ -13,6 +14,7 @@ import dev.glyphcam.effects.character.Cross
 import dev.glyphcam.effects.character.Diagonal
 import dev.glyphcam.effects.character.Diamond
 import dev.glyphcam.effects.character.Dots
+import dev.glyphcam.effects.character.Keycap
 import dev.glyphcam.effects.character.Lines
 import dev.glyphcam.effects.character.Mixed
 import dev.glyphcam.render.Renderer
@@ -130,5 +132,25 @@ class RenderTest {
     @Test fun brailleRendersItsDots() {
         val full = coverage(Braille)
         assertTrue("$full", full in 0.3f..0.7f)
+    }
+
+    /** Share of pixels that differ from the plain background. */
+    private fun keyArea(vararg changes: Pair<String, Any>): Float {
+        val all = arrayOf<Pair<String, Any>>("size" to 80, "grid" to false) + changes
+        val p = pixels(renderer.render(flat(Color.WHITE), Keycap, values(Keycap, *all), 1080, 1080, 1))
+        return p.count { it != 0xFF0A1012.toInt() } / p.size.toFloat()
+    }
+
+    @Test fun keyGapShrinksTheKeys() {
+        assertTrue(keyArea("keyGap" to 50) < 0.5f)
+        assertTrue(keyArea("keyGap" to 0) > 0.9f)
+    }
+
+    @Test fun keycapLookSettingsChangeThePicture() {
+        fun draw(vararg c: Pair<String, Any>) =
+            renderer.render(testScene(400, 400), Keycap, values(Keycap, "size" to 40, *c), 1080, 1080, 1)
+        val plain = draw()
+        for (change in listOf("bevel" to 0, "grid" to false, "background" to "Light", "chars" to "X", "keyGap" to 30))
+            assertFalse(change.toString(), plain.sameAs(draw(change)))
     }
 }

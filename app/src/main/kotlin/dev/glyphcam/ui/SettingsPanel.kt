@@ -1,14 +1,20 @@
 package dev.glyphcam.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,7 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -66,7 +74,7 @@ fun SettingsPanel(effect: EffectDescriptor, values: Values, onChange: (String, A
                         is Choice -> ChoiceRow(setting, values.string(setting.id), changeOnce)
                         is Toggle -> ToggleRow(setting, values.bool(setting.id), changeOnce)
                         is TextInput -> TextRow(setting, values.string(setting.id), change, onDone)
-                        is ColorPick -> Unit // No style uses one yet.
+                        is ColorPick -> ColorRow(setting, values.color(setting.id), changeOnce)
                     }
                 }
             }
@@ -119,4 +127,26 @@ private fun TextRow(setting: TextInput, value: String, onChange: (Any) -> Unit, 
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
     )
+}
+
+private val SWATCHES = listOf(
+    0xFFFF6B4A, 0xFFFF3B30, 0xFFFF9500, 0xFFFFD60A, 0xFF34C759, 0xFF00C7BE, 0xFF32ADE6, 0xFF0A62FF,
+    0xFF5E5CE6, 0xFFBF5AF2, 0xFFFF2D92, 0xFFA2845E, 0xFFFFFFFF, 0xFFAAAAAA, 0xFF555555, 0xFF000000,
+).map { it.toInt() }
+
+@Composable
+private fun ColorRow(setting: ColorPick, value: Int, onChange: (Any) -> Unit) {
+    Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(setting.label, Modifier.width(104.dp), style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (swatch in SWATCHES) Box(
+                Modifier.size(40.dp).clip(CircleShape).background(Color(swatch))
+                    .border(
+                        if (swatch == value) 3.dp else 1.dp,
+                        if (swatch == value) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape,
+                    )
+                    .clickable(onClickLabel = setting.label) { onChange(swatch) },
+            )
+        }
+    }
 }

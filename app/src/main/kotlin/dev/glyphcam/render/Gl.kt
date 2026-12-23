@@ -30,6 +30,7 @@ class Program(vertex: String, fragment: String) {
     fun set(name: String, value: Int) = glUniform1i(at(name), value)
     fun set(name: String, value: Float) = glUniform1f(at(name), value)
     fun set(name: String, x: Float, y: Float) = glUniform2f(at(name), x, y)
+    fun set(name: String, x: Float, y: Float, z: Float) = glUniform3f(at(name), x, y, z)
     fun set(name: String, x: Int, y: Int) = glUniform2i(at(name), x, y)
 
     fun texture(name: String, unit: Int, texture: Int, target: Int = GL_TEXTURE_2D) {

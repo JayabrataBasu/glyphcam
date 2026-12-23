@@ -3,7 +3,9 @@ package dev.glyphcam.effects.character
 import dev.glyphcam.effects.Choice
 import dev.glyphcam.effects.Setting
 import dev.glyphcam.effects.Slider
+import dev.glyphcam.effects.TextInput
 import dev.glyphcam.effects.Toggle
+import dev.glyphcam.effects.Values
 
 const val BLURRED = "Blurred Image"
 const val BLACK = "Solid Black"
@@ -20,13 +22,15 @@ fun cellSettings(
     hideShadows: Int = 42,
     softness: Int = 0,
     backdropOpacity: Int = 100,
+    size: Int = 11,
+    backdrop: String = BLURRED,
 ): List<Setting> = buildList {
-    add(Choice("backdrop", "Mode", "Backdrop", listOf(BLURRED, BLACK, ORIGINAL, NO_BACKDROP), BLURRED))
+    add(Choice("backdrop", "Mode", "Backdrop", listOf(BLURRED, BLACK, ORIGINAL, NO_BACKDROP), backdrop))
     add(Slider("softness", "Softness", "Backdrop", 0, 60, softness) { it.string("backdrop") == BLURRED })
     add(Slider("backdropOpacity", "Opacity", "Backdrop", 0, 100, backdropOpacity) {
         it.string("backdrop") == BLURRED || it.string("backdrop") == ORIGINAL
     })
-    add(Slider("size", sizeLabel, "Characters", 3, 80, 11))
+    add(Slider("size", sizeLabel, "Characters", 3, 80, size))
     addAll(marks)
     add(Choice("blend", "Blend Mode", "Characters", BLENDS, "Normal"))
     add(Slider("opacity", "Opacity", "Characters", 0, 100, 100))
@@ -38,3 +42,10 @@ fun cellSettings(
     add(Slider("brightness", "Brightness", "Intensity", -100, 100, 0))
     add(Slider("contrast", "Contrast", "Intensity", -100, 100, 70))
 }
+
+/** The choice of character set and the characters themselves. */
+fun rampSettings(ramp: String, visibleWhen: (Values) -> Boolean = { true }): List<Setting> = listOf(
+    Choice("ramp", "Character Set", "Characters", RAMPS.keys.toList(), ramp,
+        sets = { mapOf("chars" to RAMPS.getValue(it)) }, visibleWhen = visibleWhen),
+    TextInput("chars", "Characters", "Characters", RAMPS.getValue(ramp), visibleWhen),
+)

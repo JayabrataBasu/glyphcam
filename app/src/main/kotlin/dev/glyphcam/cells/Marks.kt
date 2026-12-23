@@ -13,4 +13,17 @@ class Marks(val cols: Int, val rows: Int) {
     /** 0..1 of the cell. */
     val scale: FloatArray = FloatArray(cols * rows) { 1f }
     val color: IntArray = IntArray(cols * rows)
+
+    /** Colour of the character on a KEY. */
+    val ink: IntArray = IntArray(cols * rows)
+
+    /** Colour of the plain backdrop. */
+    var background: Int = 0xFF shl 24
+
+    /** Faint lines between the cells of the backdrop. */
+    var gridLines: Boolean = false
+
+    /** Space between KEYs, as a share of the cell, and how raised they look; both 0..1. */
+    var keyGap: Float = 0f
+    var bevel: Float = 0f
 }

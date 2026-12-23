@@ -10,6 +10,9 @@ interface Style {
     /** Cell width divided by cell height. */
     val cellAspect: Float
 
+    /** The same, for a style whose settings change it. */
+    fun aspect(values: Values): Float = cellAspect
+
     /** Brightness samples per cell across and down; [plan] gets a grid this many times finer than its marks. */
     val samplesX: Int get() = 1
     val samplesY: Int get() = 1
