@@ -65,10 +65,10 @@ private fun corners(r: Rect) = mapOf(
 )
 
 @Composable
-fun CropScreen(photo: Bitmap, onDone: (CropBox) -> Unit, onCancel: () -> Unit) {
+fun CropScreen(photo: Bitmap, initial: CropBox?, onDone: (CropBox) -> Unit, onCancel: () -> Unit) {
     var ratio by rememberSaveable { mutableStateOf(Ratio.FREE) }
-    var turns by rememberSaveable { mutableIntStateOf(0) }
-    var box by remember(photo) { mutableStateOf(centeredCrop(photo.width, photo.height, ratio, turns)) }
+    var turns by rememberSaveable { mutableIntStateOf(initial?.quarterTurns ?: 0) }
+    var box by remember(photo) { mutableStateOf(initial ?: centeredCrop(photo.width, photo.height, ratio, turns)) }
     val image = remember(photo) { photo.asImageBitmap() }
     val (turnedW, turnedH) = turnedSize(photo.width, photo.height, turns)
     BackHandler(onBack = onCancel)

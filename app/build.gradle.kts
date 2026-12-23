@@ -43,6 +43,7 @@ dependencies {
     implementation(libs.exifinterface)
 
     testImplementation(libs.junit)
+    testImplementation(libs.json) // the real one; Android's is only a stub in computer tests
 
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.test.runner)

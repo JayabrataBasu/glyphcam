@@ -20,6 +20,9 @@ class Values private constructor(
         return Values(settings, values + (id to accepted))
     }
 
+    /** Only the settings that differ from their defaults. */
+    fun changes(): Map<String, Any> = values.filter { (id, value) -> value != settings.getValue(id).default }
+
     private inline fun <reified T> read(id: String): T {
         val value = requireNotNull(values[id]) { "No setting called $id" }
         require(value is T) { "$id is not a ${T::class.simpleName}" }

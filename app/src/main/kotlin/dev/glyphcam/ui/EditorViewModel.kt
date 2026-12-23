@@ -1,0 +1,221 @@
+package dev.glyphcam.ui
+
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
+import dev.glyphcam.effects.Registry
+import dev.glyphcam.effects.Style
+import dev.glyphcam.photo.CropBox
+import dev.glyphcam.photo.applyCrop
+import dev.glyphcam.photo.loadPhoto
+import dev.glyphcam.render.PREVIEW_EDGE
+import dev.glyphcam.render.Renderer
+import dev.glyphcam.render.fitWithin
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+enum class Screen { START, CAMERA, CROP, EDIT }
+
+fun styleOf(id: String): Style = Registry.styles.first { it.descriptor.id == id }
+
+private fun firstState() = Registry.styles.first().descriptor.let { EditorState(it.id, it.defaults(), seed = 1) }
+
+/** Draws a picture of the given size. Replaced in tests. */
+typealias Draw = (photo: Bitmap, state: EditorState, width: Int, height: Int) -> Bitmap
+
+private const val PHOTO = "photo"
+private const val CROP = "crop"
+private const val STATE = "state"
+
+/** The photo, its crop, the chosen look and the preview. Survives rotation and being closed by Android. */
+class EditorViewModel @JvmOverloads constructor(
+    app: Application,
+    private val saved: SavedStateHandle,
+    draw: Draw? = null,
+) : AndroidViewModel(app) {
+    private val renderer by lazy { Renderer(app.assets) }
+    private val draw: Draw = draw ?: { photo, s, w, h -> renderer.render(photo, styleOf(s.styleId), s.values, w, h, s.seed) }
+
+    var screen by mutableStateOf(Screen.START)
+        private set
+    var busy by mutableStateOf(false)
+        private set
+    var message by mutableStateOf<String?>(null)
+    var photo by mutableStateOf<Bitmap?>(null)
+        private set
+    var cropBox by mutableStateOf<CropBox?>(null)
+        private set
+    var cropped by mutableStateOf<Bitmap?>(null)
+        private set
+    var preview by mutableStateOf<Bitmap?>(null)
+        private set
+    var state by mutableStateOf(saved.get<String>(STATE)?.let { decodeState(it, Registry.styles) } ?: firstState())
+        private set
+    var canUndo by mutableStateOf(false)
+        private set
+    var canRedo by mutableStateOf(false)
+        private set
+
+    private val history = History(state)
+
+    private data class Request(val photo: Bitmap, val state: EditorState)
+
+    /** Only the newest request is kept, so settings changed during a render skip straight to the last one. */
+    private val requests = MutableStateFlow<Request?>(null)
+
+    init {
+        viewModelScope.launch { requests.filterNotNull().collect(::renderPreview) }
+        saved.get<String>(PHOTO)?.let { restore(File(it)) }
+    }
+
+    fun openCamera() { message = null; screen = Screen.CAMERA }
+    fun closeCamera() { screen = Screen.START }
+
+    /** Copies the photo into the app, so it is still there if Android closes the app. */
+    fun open(uri: Uri) {
+        screen = Screen.START
+        message = null
+        busy = true
+        viewModelScope.launch {
+            try {
+                val context = getApplication<Application>()
+                val file = File(context.filesDir, "photo")
+                val loaded = withContext(Dispatchers.IO) { copyAndLoad(context, uri, file) }
+                saved[PHOTO] = file.path
+                saved.remove<IntArray>(CROP)
+                cropBox = null
+                cropped = null
+                preview = null
+                photo = loaded
+                screen = Screen.CROP
+            } catch (e: IOException) {
+                message = "This photo could not be opened"
+            } catch (e: OutOfMemoryError) {
+                message = "This photo is too large to open"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    private suspend fun copyAndLoad(context: Context, uri: Uri, file: File): Bitmap {
+        val incoming = File(file.path + ".new")
+        try {
+            (context.contentResolver.openInputStream(uri) ?: throw IOException("Nothing to read")).use { input ->
+                incoming.outputStream().use { input.copyTo(it) }
+            }
+        } catch (e: SecurityException) {
+            throw IOException("No permission to read this photo", e)
+        }
+        val loaded = loadPhoto(context.contentResolver, Uri.fromFile(incoming))
+        if (!incoming.renameTo(file)) throw IOException("Could not keep a copy of the photo")
+        return loaded
+    }
+
+    private fun restore(file: File) {
+        busy = true
+        viewModelScope.launch {
+            try {
+                val loaded = loadPhoto(getApplication<Application>().contentResolver, Uri.fromFile(file))
+                photo = loaded
+                val c = saved.get<IntArray>(CROP)
+                if (c == null) screen = Screen.CROP else crop(CropBox(c[0], c[1], c[2], c[3], c[4]))
+            } catch (e: IOException) {
+                message = "The last photo could not be opened again"
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun crop(box: CropBox) {
+        val whole = photo ?: return
+        viewModelScope.launch {
+            try {
+                val result = withContext(Dispatchers.Default) { applyCrop(whole, box) }
+                saved[CROP] = intArrayOf(box.left, box.top, box.width, box.height, box.quarterTurns)
+                cropBox = box
+                cropped = result
+                preview = null
+                message = null
+                screen = Screen.EDIT
+                requests.value = Request(result, state)
+            } catch (e: OutOfMemoryError) {
+                message = "Not enough memory to crop this photo"
+            }
+        }
+    }
+
+    fun back() {
+        message = null
+        when (screen) {
+            Screen.EDIT -> screen = Screen.CROP
+            Screen.CROP -> {
+                screen = Screen.START
+                saved.remove<String>(PHOTO)
+                photo = null
+                cropped = null
+                preview = null
+            }
+            else -> screen = Screen.START
+        }
+    }
+
+    /** Changes one setting straight away. Call [commit] when the change is finished, to make it one undo step. */
+    fun edit(id: String, value: Any) = show(state.copy(values = state.values.with(id, value)))
+
+    fun commit() {
+        history.push(state)
+        historyChanged()
+    }
+
+    fun chooseStyle(id: String) {
+        if (id == state.styleId) return
+        show(EditorState(id, styleOf(id).descriptor.defaults(), state.seed))
+        commit()
+    }
+
+    fun undo() { show(history.undo()); historyChanged() }
+    fun redo() { show(history.redo()); historyChanged() }
+
+    private fun historyChanged() {
+        canUndo = history.canUndo
+        canRedo = history.canRedo
+    }
+
+    private fun show(next: EditorState) {
+        state = next
+        saved[STATE] = encodeState(next)
+        cropped?.let { requests.value = Request(it, next) }
+    }
+
+    private suspend fun renderPreview(request: Request) {
+        val (w, h) = fitWithin(request.photo.width, request.photo.height, PREVIEW_EDGE)
+        try {
+            val drawn = withContext(Dispatchers.Default) { draw(request.photo, request.state, w, h) }
+            if (request.photo === cropped) {
+                preview = drawn
+                message = null
+            }
+        } catch (e: OutOfMemoryError) {
+            message = "Not enough memory to draw the preview"
+        } catch (e: RuntimeException) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            message = "The preview could not be drawn: ${e.message}"
+        }
+    }
+
+    override fun onCleared() = renderer.close()
+}

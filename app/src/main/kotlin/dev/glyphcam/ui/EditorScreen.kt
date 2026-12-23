@@ -1,0 +1,96 @@
+package dev.glyphcam.ui
+
+import android.graphics.Bitmap
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
+    var comparing by remember { mutableStateOf(false) }
+    BackHandler(onBack = vm::back)
+
+    Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            TextButton(onClick = vm::back) { Text("Back") }
+            TextButton(onClick = vm::undo, enabled = vm.canUndo) { Text("Undo") }
+            TextButton(onClick = vm::redo, enabled = vm.canRedo) { Text("Redo") }
+            Box(
+                Modifier.align(Alignment.CenterVertically).padding(12.dp).pointerInput(Unit) {
+                    detectTapGestures(onPress = {
+                        comparing = true
+                        tryAwaitRelease()
+                        comparing = false
+                    })
+                },
+            ) { Text("Compare", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
+        }
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            val shown = if (comparing) cropped else vm.preview
+            if (shown == null) CircularProgressIndicator() else ZoomableImage(shown, resetKey = cropped)
+        }
+        vm.message?.let {
+            Text(
+                it, Modifier.fillMaxWidth().padding(8.dp),
+                color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
+            )
+        }
+        SettingsPanel(styleOf(vm.state.styleId).descriptor, vm.state.values, onChange = vm::edit, onDone = vm::commit)
+        StyleStrip(vm.state.styleId, vm::chooseStyle)
+    }
+}
+
+/** Pinch to zoom, drag to move, double tap to go back to the whole picture. */
+@Composable
+private fun ZoomableImage(bitmap: Bitmap, resetKey: Any) {
+    var zoom by remember(resetKey) { mutableFloatStateOf(1f) }
+    var pan by remember(resetKey) { mutableStateOf(Offset.Zero) }
+    Image(
+        remember(bitmap) { bitmap.asImageBitmap() },
+        contentDescription = "Preview",
+        Modifier.fillMaxSize().clipToBounds()
+            .pointerInput(resetKey) { detectTapGestures(onDoubleTap = { zoom = 1f; pan = Offset.Zero }) }
+            .pointerInput(resetKey) {
+                detectTransformGestures { centroid, move, change, _ ->
+                    val next = (zoom * change).coerceIn(1f, 12f)
+                    val middle = Offset(size.width / 2f, size.height / 2f)
+                    // Keep the point between the fingers under the fingers.
+                    val moved = (pan + middle - centroid) * (next / zoom) - middle + centroid + move
+                    val limitX = size.width * (next - 1) / 2
+                    val limitY = size.height * (next - 1) / 2
+                    zoom = next
+                    pan = Offset(moved.x.coerceIn(-limitX, limitX), moved.y.coerceIn(-limitY, limitY))
+                }
+            }
+            .graphicsLayer { scaleX = zoom; scaleY = zoom; translationX = pan.x; translationY = pan.y },
+    )
+}

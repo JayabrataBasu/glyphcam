@@ -1,65 +1,27 @@
 package dev.glyphcam.ui
 
-import android.graphics.Bitmap
-import android.net.Uri
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalContext
 import dev.glyphcam.photo.CameraScreen
-import dev.glyphcam.photo.applyCrop
-import dev.glyphcam.photo.loadPhoto
-import java.io.IOException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Decides which screen is showing. */
 @Composable
-fun App() {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var camera by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
-    var photo by remember { mutableStateOf<Bitmap?>(null) }
-    var cropped by remember { mutableStateOf<Bitmap?>(null) }
-
-    fun open(uri: Uri) {
-        camera = false
-        scope.launch {
-            try {
-                photo = loadPhoto(context.contentResolver, uri)
-            } catch (e: IOException) {
-                message = "This photo could not be opened"
-            }
-        }
-    }
-
-    val whole = photo
-    val result = cropped
+fun App(vm: EditorViewModel) {
+    val photo = vm.photo
+    val cropped = vm.cropped
     when {
-        result != null -> {
-            BackHandler { cropped = null }
-            Image(result.asImageBitmap(), contentDescription = "Your photo", Modifier.fillMaxSize())
-        }
-        whole != null -> CropScreen(
-            whole,
-            onDone = { box -> scope.launch { cropped = withContext(Dispatchers.Default) { applyCrop(whole, box) } } },
-            onCancel = { photo = null },
+        vm.busy -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        vm.screen == Screen.CAMERA -> CameraScreen(
+            onPhoto = vm::open,
+            onError = { vm.closeCamera(); vm.message = it },
+            onCancel = vm::closeCamera,
         )
-        camera -> CameraScreen(
-            onPhoto = ::open,
-            onError = { message = it; camera = false },
-            onCancel = { camera = false },
-        )
-        else -> StartScreen(message, { message = it }, { camera = true }, ::open)
+        vm.screen == Screen.CROP && photo != null -> CropScreen(photo, vm.cropBox, onDone = vm::crop, onCancel = vm::back)
+        vm.screen == Screen.EDIT && cropped != null -> EditorScreen(vm, cropped)
+        else -> StartScreen(vm.message, { vm.message = it }, onCamera = vm::openCamera, onPicked = vm::open)
     }
 }
