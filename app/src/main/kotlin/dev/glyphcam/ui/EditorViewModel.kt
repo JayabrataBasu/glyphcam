@@ -180,7 +180,7 @@ class EditorViewModel @JvmOverloads constructor(
     }
 
     /** Changes one setting straight away. Call [commit] when the change is finished, to make it one undo step. */
-    fun edit(id: String, value: Any) = show(state.copy(values = state.values.with(id, value)))
+    fun edit(id: String, value: Any) = show(state.copy(values = state.values.choose(id, value)))
 
     fun commit() {
         history.push(state)

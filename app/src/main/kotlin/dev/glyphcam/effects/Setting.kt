@@ -30,6 +30,8 @@ class Slider(
 class Choice(
     override val id: String, override val label: String, override val group: String,
     val options: List<String>, override val default: String,
+    /** Other settings to fill in when the user picks an option, such as the characters of a ramp. */
+    val sets: (String) -> Map<String, Any> = { emptyMap() },
     override val visibleWhen: (Values) -> Boolean = always,
 ) : Setting {
     init {

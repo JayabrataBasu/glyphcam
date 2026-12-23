@@ -20,6 +20,13 @@ class Values private constructor(
         return Values(settings, values + (id to accepted))
     }
 
+    /** Like [with], for a change made by the user: a choice also fills in the settings that depend on it. */
+    fun choose(id: String, value: Any): Values {
+        val changed = with(id, value)
+        val setting = settings[id] as? Choice ?: return changed
+        return setting.sets(changed.string(id)).entries.fold(changed) { v, (other, filled) -> v.with(other, filled) }
+    }
+
     /** Only the settings that differ from their defaults. */
     fun changes(): Map<String, Any> = values.filter { (id, value) -> value != settings.getValue(id).default }
 

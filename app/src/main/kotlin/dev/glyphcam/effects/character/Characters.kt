@@ -11,8 +11,6 @@ import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.TextInput
 import dev.glyphcam.effects.Values
 
-const val STANDARD_RAMP = "@%#*+=-:. "
-
 /** The photo drawn with text characters, denser where it is brighter. */
 object Characters : Style {
     override val cellAspect = 0.6f
@@ -21,7 +19,8 @@ object Characters : Style {
         "characters", "Characters", "ASCII & Text",
         cellSettings(
             marks = listOf(
-                Choice("ramp", "Character Set", "Characters", listOf("Standard"), "Standard"),
+                Choice("ramp", "Character Set", "Characters", RAMPS.keys.toList(), "Standard",
+                    sets = { mapOf("chars" to RAMPS.getValue(it)) }),
                 TextInput("chars", "Characters", "Characters", STANDARD_RAMP),
             ),
         ),
