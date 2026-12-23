@@ -8,6 +8,10 @@ import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.glyphcam.effects.Registry
+import dev.glyphcam.effects.tiles.HexMosaic
+import dev.glyphcam.effects.tiles.Honeycomb
+import dev.glyphcam.effects.tiles.LedMatrix
+import dev.glyphcam.effects.tiles.Voxel
 import dev.glyphcam.effects.character.Characters
 import dev.glyphcam.export.Format
 import dev.glyphcam.export.export
@@ -61,6 +65,22 @@ class ExportTest {
             val values = style.descriptor.defaults()
             val whole = renderer.render(scene, style, values, 900, 675)
             assertTrue(style.descriptor.id, whole.sameAs(renderer.render(scene, style, values, 900, 675, maxTile = 512)))
+        }
+    }
+
+    @Test fun tilesMatchWithUnusualSettingsToo() {
+        val scene = testScene(600, 450)
+        val looks = listOf(
+            HexMosaic to mapOf("orientation" to "Flat", "grout" to 6, "dotGrid" to true, "size" to 31),
+            Honeycomb to mapOf("inkFrom" to "Photo", "size" to 27),
+            Voxel to mapOf("spacingX" to 60, "spacingY" to 70, "outline" to 30, "size" to 47),
+            LedMatrix to mapOf("lamp" to "Marquee", "glow" to 100, "size" to 37),
+            LedMatrix to mapOf("lamp" to "RGB Stripe", "ledColour" to "Photo", "size" to 23),
+        )
+        for ((style, changes) in looks) {
+            val values = changes.entries.fold(style.descriptor.defaults()) { v, (id, x) -> v.with(id, x) }
+            val whole = renderer.render(scene, style, values, 900, 675)
+            assertTrue("${style.descriptor.id} $changes", whole.sameAs(renderer.render(scene, style, values, 900, 675, maxTile = 512)))
         }
     }
 

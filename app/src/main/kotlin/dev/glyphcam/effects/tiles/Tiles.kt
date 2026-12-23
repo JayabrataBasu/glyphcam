@@ -159,7 +159,18 @@ object LedMatrix : TileStyle(
     override fun fill(marks: Marks, i: Int, tones: CellTones, values: Values, seed: Int) {
         marks.shape[i] = Shape.LED
         marks.scale[i] = tones.level(i, values)
-        marks.color[i] = if (values.string("ledColour") == "Solid") values.color("tint") else tones.tileColor(i, values)
+        marks.color[i] = if (values.string("ledColour") == "Solid") values.color("tint") else glowing(tones.tileColor(i, values))
+    }
+
+    /** The colour at full brightness, since how bright a lamp shines is its level. Near black there is no colour left: white. */
+    private fun glowing(color: Int): Int {
+        val r = color shr 16 and 0xFF
+        val g = color shr 8 and 0xFF
+        val b = color and 0xFF
+        val most = maxOf(r, g, b)
+        val tinted = minOf(1f, most / 40f)
+        fun part(v: Int) = if (most == 0) 255 else (255 * (1 - tinted + tinted * v / most)).roundToInt()
+        return (0xFF shl 24) or (part(r) shl 16) or (part(g) shl 8) or part(b)
     }
 
     override fun finish(marks: Marks, values: Values) {

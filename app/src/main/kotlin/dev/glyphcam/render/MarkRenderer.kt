@@ -86,9 +86,9 @@ class MarkRenderer(private val program: Program) {
         program.set("uBackdropKind", backdrop.kind)
         program.set("uBackdropLod", backdrop.lod)
         program.set("uBackdropOpacity", values.int("backdropOpacity") / 100f)
-        program.set("uBlend", blendNumber(if (photoBehind(values)) values.string("blend") else "Normal"))
+        program.set("uBlend", blendNumber(if (values.has("blend") && photoBehind(values)) values.string("blend") else "Normal"))
         program.set("uOpacity", values.int("opacity") / 100f)
-        program.set("uDotGrid", if (values.bool("dotGrid")) 1 else 0)
+        program.set("uDotGrid", if (values.has("dotGrid") && values.bool("dotGrid")) 1 else 0)
         checkGl("load the marks")
     }
 

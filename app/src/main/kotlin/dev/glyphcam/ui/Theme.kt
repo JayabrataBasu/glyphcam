@@ -67,12 +67,12 @@ fun GlyphcamTheme(content: @Composable () -> Unit) = MaterialTheme(colors, typog
 fun Pill(text: String, selected: Boolean, onClick: () -> Unit, enabled: Boolean = true) {
     Box(
         Modifier.height(36.dp).clip(CircleShape)
-            .background(if (selected) Amber else Raised)
+            .background(if (!selected) Raised else if (enabled) Amber else Line)
             .clickable(enabled, role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = if (selected) Ink else Paper, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+    ) { Text(text, color = if (!enabled) Muted else if (selected) Ink else Paper, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
 }
 
 @Composable

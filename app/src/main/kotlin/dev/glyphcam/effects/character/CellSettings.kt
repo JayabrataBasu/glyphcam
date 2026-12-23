@@ -17,6 +17,13 @@ val BLENDS = listOf("Normal", "Overlay", "Color Dodge", "Screen", "Lighter")
 /** Blending needs a photo to blend with: on black it would change nothing, or make the marks vanish. */
 fun photoBehind(values: Values): Boolean = values.string("backdrop") == BLURRED || values.string("backdrop") == ORIGINAL
 
+/** What is drawn behind the marks. */
+fun backdropSettings(backdrop: String, softness: Int = 0, opacity: Int = 100): List<Setting> = listOf(
+    Choice("backdrop", "Mode", "Backdrop", listOf(BLURRED, BLACK, ORIGINAL, NO_BACKDROP), backdrop),
+    Slider("softness", "Softness", "Backdrop", 0, 60, softness) { it.string("backdrop") == BLURRED },
+    Slider("backdropOpacity", "Opacity", "Backdrop", 0, 100, opacity, ::photoBehind),
+)
+
 /** The settings every character and tile style has. [marks] are the style's own, shown right after the size. */
 fun cellSettings(
     sizeLabel: String = "Font Size",
@@ -31,9 +38,7 @@ fun cellSettings(
     blend: String = "Normal",
     group: String = "Characters",
 ): List<Setting> = buildList {
-    add(Choice("backdrop", "Mode", "Backdrop", listOf(BLURRED, BLACK, ORIGINAL, NO_BACKDROP), backdrop))
-    add(Slider("softness", "Softness", "Backdrop", 0, 60, softness) { it.string("backdrop") == BLURRED })
-    add(Slider("backdropOpacity", "Opacity", "Backdrop", 0, 100, backdropOpacity, ::photoBehind))
+    addAll(backdropSettings(backdrop, softness, backdropOpacity))
     add(Slider("size", sizeLabel, group, sizes.first, sizes.last, size))
     addAll(marks)
     add(Choice("blend", "Blend Mode", group, BLENDS, blend, visibleWhen = ::photoBehind))

@@ -1,5 +1,6 @@
 package dev.glyphcam.cells
 
+import dev.glyphcam.render.PREVIEW_EDGE
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.roundToInt
@@ -19,8 +20,8 @@ data class HexLayout(val flatTop: Boolean, val spacingX: Float = 1f, val spacing
 /** Row distance in a honeycomb, as a share of the cell's width across its flat sides. */
 const val HEX_ROW = 0.8660254f
 
-/** Never so small that a photo of 1 x 8000 needs a longer grid than the GPU can hold. */
-private const val SMALLEST_HEX = 2f
+/** Two pixels of the preview. Tall pictures have a narrow preview, so their smallest hexagon is larger. */
+private fun smallestHex(outW: Int, outH: Int) = 2 * 1080f / PREVIEW_EDGE * maxOf(1f, outH.toFloat() / outW)
 
 /** A layout worked out for one output size. */
 data class GridSpec(
@@ -46,7 +47,7 @@ fun gridSpec(outW: Int, outH: Int, cellSize: Int, layout: Layout): GridSpec = wh
         GridSpec(layout, cols, rows, outW.toFloat() / cols, outW.toFloat() / cols, outH.toFloat() / rows)
     }
     is HexLayout -> {
-        val across = maxOf(cellSize * outW / 1080f, SMALLEST_HEX)
+        val across = maxOf(cellSize.toFloat(), smallestHex(outW, outH)) * outW / 1080f
         val pitch = across * layout.spacingX
         val rowPitch = across * HEX_ROW * layout.spacingY
         // The first middles lie on the edge and the last ones on or past it, so the picture is always covered.

@@ -41,7 +41,7 @@ fun ThinSlider(label: String, value: Int, min: Int, max: Int, onChange: (Int) ->
         modifier.height(44.dp)
             .semantics {
                 contentDescription = label
-                progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), min.toFloat()..max.toFloat(), max - min - 1)
+                progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), min.toFloat()..max.toFloat())
                 setProgress { change(it.roundToInt().coerceIn(min, max)); done(); true }
             }
             .pointerInput(min, max) {

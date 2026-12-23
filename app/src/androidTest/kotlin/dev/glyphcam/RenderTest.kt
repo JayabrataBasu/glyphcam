@@ -162,6 +162,12 @@ class RenderTest {
         assertTrue(tile(Voxel, Color.WHITE, "size" to 43).all { Color.green(it) >= 138 })
     }
 
+    @Test fun voxelOutlineGrowsFromTheStart() {
+        fun light(outline: Int) = tile(Voxel, Color.WHITE, "size" to 12, "outline" to outline).sumOf { Color.green(it).toLong() }
+        val steps = listOf(0, 5, 10, 20, 40).map(::light)
+        for ((a, b) in steps.zipWithNext()) assertTrue("$steps", b < a * 0.995)
+    }
+
     @Test fun brightAmberLampsStayAmber() {
         val brightest = tile(LedMatrix, Color.WHITE, "size" to 40, "glow" to 100).maxOf { Color.green(it) }
         assertTrue("green $brightest", brightest < 215) // amber has 176; yellow has 255

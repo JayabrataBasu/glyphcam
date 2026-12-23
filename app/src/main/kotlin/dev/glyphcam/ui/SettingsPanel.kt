@@ -144,7 +144,8 @@ private fun ColorRow(setting: ColorPick, value: Int, onChange: (Any) -> Unit) {
     Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(setting.label, Modifier.width(104.dp), color = Muted, style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (swatch in SWATCHES) Box(
+            // The style's own colour first, so that there is a way back to it.
+            for (swatch in (listOf(setting.default as Int) + SWATCHES).distinct()) Box(
                 Modifier.size(40.dp).clip(CircleShape).background(Color(swatch))
                     .border(
                         if (swatch == value) 3.dp else 1.dp,

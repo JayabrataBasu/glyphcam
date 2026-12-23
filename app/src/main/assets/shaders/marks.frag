@@ -256,8 +256,10 @@ vec3 cubeColor(vec3 rgb, vec2 p) {
     if (uOutline <= 0.0) return shaded;
     float edge = min(-hexDistance(p), abs(ridge) * 0.8660254);
     if (p.y > 0.0) edge = min(edge, abs(p.x));
-    float width = max(0.16 * uOutline * uAcross, 0.5);
-    return shaded * clamp(edge - width + 0.5, 0.0, 1.0);
+    // A line thinner than half a pixel is drawn that wide but fainter, so that every size of picture looks alike.
+    float width = 0.16 * uOutline * uAcross;
+    float inside = clamp(edge - max(width, 0.5) + 0.5, 0.0, 1.0);
+    return shaded * mix(1.0, inside, min(width / 0.5, 1.0));
 }
 
 // Front to back: lower rows stand in front, and in a row the one on the right.

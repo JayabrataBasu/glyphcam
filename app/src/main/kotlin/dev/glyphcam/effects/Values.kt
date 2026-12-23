@@ -8,6 +8,9 @@ class Values private constructor(
     internal constructor(settings: List<Setting>) :
         this(settings.associateBy { it.id }, settings.associate { it.id to it.default })
 
+    /** Whether the effect has a setting called [id]. */
+    fun has(id: String): Boolean = id in settings
+
     fun int(id: String): Int = read(id)
     fun string(id: String): String = read(id)
     fun bool(id: String): Boolean = read(id)

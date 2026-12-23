@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,7 +59,7 @@ fun StyleStrip(selected: String, thumbnails: Map<String, Bitmap>, onSelect: (Str
                 }
                 Text(
                     style.descriptor.name, Modifier.padding(top = 5.dp), color = if (chosen) Amber else Muted,
-                    style = Mono.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = Mono.copy(fontSize = 10.sp, lineHeight = 12.sp), textAlign = TextAlign.Center, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 )
             }
         }

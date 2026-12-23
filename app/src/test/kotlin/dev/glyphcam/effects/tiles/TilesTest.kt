@@ -9,6 +9,7 @@ import dev.glyphcam.cells.sampleGrid
 import dev.glyphcam.effects.Choice
 import dev.glyphcam.effects.Slider
 import dev.glyphcam.effects.Style
+import dev.glyphcam.render.fitWithin
 import kotlin.math.hypot
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -49,6 +50,27 @@ class TilesTest {
             val four = gridSpec(8192, 6144, size, HexLayout(false))
             assertEquals(one.cols to one.rows, four.cols to four.rows)
         }
+    }
+
+    @Test fun previewAndExportHaveTheSameColumns() {
+        for ((w, h) in listOf(2252 to 4000, 1080 to 2400, 3000 to 4000, 4000 to 3000)) for (size in 1..80)
+            for (layout in listOf(RectLayout(1f), RectLayout(0.6f), RectLayout(2f), HexLayout(false), HexLayout(true))) {
+                val (pw, ph) = fitWithin(w, h, 1440)
+                val (ew, eh) = fitWithin(w, h, 2048)
+                val aspect = (layout as? RectLayout)?.aspect ?: 1f
+                if (size * aspect * pw < 1080) continue // cells smaller than a preview pixel
+                val preview = gridSpec(pw, ph, size, layout)
+                // A hexagon row more or less at the far edge changes nothing that is seen; a column in a rectangle grid does.
+                val slack = if (layout is HexLayout) 1 else 0
+                assertEquals("$w x $h size $size $layout", preview.cols.toFloat(), gridSpec(ew * 4, eh * 4, size, layout).cols.toFloat(), slack.toFloat())
+            }
+    }
+
+    @Test fun photoLampsAreBrightEvenWhereThePhotoIsBlack() {
+        val dark = CellGrid(4, 4, FloatArray(16), IntArray(16) { 0xFF000000.toInt() })
+        val lamp = LedMatrix.plan("ledColour" to "Photo", grid = dark)
+        assertTrue(lamp.color.all { (it shr 16 and 255) == 255 })
+        assertTrue(lamp.scale.all { it == 0f })
     }
 
     @Test fun hexSamplingOfAFlatPhotoIsFlat() {

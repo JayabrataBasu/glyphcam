@@ -25,7 +25,9 @@ class EverySettingTest {
 
     @After fun close() = renderer.close()
 
-    private fun Style.draw(values: Values): Bitmap = renderer.render(scene, this, values, 540, 720)
+    private fun Style.draw(values: Values): Bitmap = 
+        // Wide enough for Dither's pixel sizes 1 and 2 to differ.
+        if (descriptor.id == "dither") renderer.render(scene, this, values, 1080, 1440) else renderer.render(scene, this, values, 540, 720)
 
     private fun others(s: Setting): List<Any> = when (s) {
         is Slider -> listOf(s.min, s.max).filter { it != s.default }
@@ -50,7 +52,7 @@ class EverySettingTest {
             // With no softness the blurred photo is the original photo, as on the site; blur it to tell them apart.
             val base = style.showing(setting).let { if (setting.id == "backdrop") it.with("softness", 30) else it }
                 // Solid tiles hide what is behind them.
-                .let { if (setting.group == "Backdrop" && style.descriptor.settings.any { it.group == "Tiles" }) it.with("opacity", 50) else it }
+                .let { if (setting.group == "Backdrop" && style.descriptor.settings.none { it.group == "Characters" }) it.with("opacity", 50) else it }
             val before = style.draw(base)
             for (value in others(setting)) {
                 if (style.draw(base.choose(setting.id, value)).sameAs(before)) dead += "${style.descriptor.id}.${setting.id}=$value"
@@ -65,7 +67,7 @@ class EverySettingTest {
                 if (s is Slider) v.with(s.id, pick(s)) else v
             }
             val out = style.draw(values)
-            assertEquals(540 to 720, out.width to out.height)
+            assertEquals(if (style.descriptor.id == "dither") 1080 to 1440 else 540 to 720, out.width to out.height)
         }
     }
 }

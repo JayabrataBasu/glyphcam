@@ -3,14 +3,18 @@ package dev.glyphcam.cells
 /** The photo reduced to one average colour and brightness (0..1) per cell, row by row. */
 class CellGrid(val cols: Int, val rows: Int, val lum: FloatArray, val color: IntArray)
 
+private const val ROUNDING = 1e-4
+
 /**
  * Columns and rows for an output size. [cellSize] is in pixels of a 1080-wide output, so the grid is the
  * same at every export scale. A cell is never smaller than a pixel. [aspect] is cell width divided by cell height.
  */
 fun gridSize(outW: Int, outH: Int, cellSize: Int, aspect: Float): Pair<Int, Int> {
     val cellH = cellSize * outW / 1080.0
-    val cellW = cellH * aspect
-    return (outW / cellW).toInt().coerceIn(1, outW) to (outH / cellH).toInt().coerceIn(1, outH)
+    // Without the output size, and with a little added: rounding could otherwise lose a column at some sizes,
+    // and random marks would then fall differently in the export than in the preview.
+    val cols = (1080.0 / (cellSize * aspect.toDouble()) + ROUNDING).toInt()
+    return cols.coerceIn(1, outW) to (outH / cellH + ROUNDING).toInt().coerceIn(1, outH)
 }
 
 /** Averages [argb] ([w] x [h], opaque) into cells. Cells smaller than a pixel take the pixel they fall on. */
