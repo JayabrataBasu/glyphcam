@@ -1,0 +1,7 @@
+tools/reference/out/
+tools/reference/.profile/
+.gradle/
+.kotlin/
+build/
+local.properties
+.superpowers/
