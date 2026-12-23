@@ -34,6 +34,15 @@ sealed interface ExportState {
     data class Failed(val message: String, val smallerScale: Int?) : ExportState
 }
 
+/** What the editor says about an export while the sheet is closed, so a failure is never missed. */
+fun exportNotice(state: ExportState, sheetOpen: Boolean): String? = when {
+    sheetOpen -> null
+    state is ExportState.Failed -> state.message
+    state == ExportState.Working -> "Saving…"
+    state == ExportState.Saved -> "Saved to $FOLDER"
+    else -> null
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportSheet(cropW: Int, cropH: Int, state: ExportState, onExport: (Int, Format) -> Unit, onClose: () -> Unit) {

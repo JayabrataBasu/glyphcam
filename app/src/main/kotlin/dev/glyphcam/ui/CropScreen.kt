@@ -19,11 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -40,6 +37,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.glyphcam.photo.Corner
 import dev.glyphcam.photo.CropBox
+import dev.glyphcam.photo.CropDraft
 import dev.glyphcam.photo.Ratio
 import dev.glyphcam.photo.centeredCrop
 import dev.glyphcam.photo.moveCrop
@@ -65,10 +63,13 @@ private fun corners(r: Rect) = mapOf(
 )
 
 @Composable
-fun CropScreen(photo: Bitmap, initial: CropBox?, onDone: (CropBox) -> Unit, onCancel: () -> Unit) {
-    var ratio by rememberSaveable { mutableStateOf(Ratio.FREE) }
-    var turns by rememberSaveable { mutableIntStateOf(initial?.quarterTurns ?: 0) }
-    var box by remember(photo) { mutableStateOf(initial ?: centeredCrop(photo.width, photo.height, ratio, turns)) }
+fun CropScreen(photo: Bitmap, draft: CropDraft, onChange: (CropDraft) -> Unit, onDone: (CropBox) -> Unit, onCancel: () -> Unit) {
+    val (ratio, box) = draft
+    val turns = box.quarterTurns
+    val latest by rememberUpdatedState(draft)
+    fun show(newBox: CropBox) = onChange(latest.copy(box = newBox))
+    fun startOver(newRatio: Ratio, newTurns: Int) =
+        onChange(CropDraft(newRatio, centeredCrop(photo.width, photo.height, newRatio, newTurns)))
     val image = remember(photo) { photo.asImageBitmap() }
     val (turnedW, turnedH) = turnedSize(photo.width, photo.height, turns)
     BackHandler(onBack = onCancel)
@@ -76,18 +77,18 @@ fun CropScreen(photo: Bitmap, initial: CropBox?, onDone: (CropBox) -> Unit, onCa
     Column(Modifier.fillMaxSize().safeDrawingPadding()) {
         Canvas(
             Modifier.weight(1f).fillMaxWidth().padding(24.dp).pointerInput(photo, turnedW, turnedH, ratio) {
-                var start = box
+                var start = latest.box
                 var dragged = Offset.Zero
                 var corner: Corner? = null
                 var active = false
                 val reach = 36.dp.toPx()
                 detectDragGestures(
                     onDragStart = { at ->
-                        val frame = Fit(Size(size.width.toFloat(), size.height.toFloat()), turnedW, turnedH).toCanvas(box)
+                        val frame = Fit(Size(size.width.toFloat(), size.height.toFloat()), turnedW, turnedH).toCanvas(latest.box)
                         val nearest = corners(frame).minBy { (it.value - at).getDistance() }
                         corner = nearest.key.takeIf { (nearest.value - at).getDistance() <= reach }
                         active = corner != null || frame.contains(at)
-                        start = box
+                        start = latest.box
                         dragged = Offset.Zero
                     },
                     onDrag = { change, amount ->
@@ -98,8 +99,10 @@ fun CropScreen(photo: Bitmap, initial: CropBox?, onDone: (CropBox) -> Unit, onCa
                             val dx = (dragged.x / scale).roundToInt()
                             val dy = (dragged.y / scale).roundToInt()
                             val held = corner
-                            box = if (held == null) moveCrop(start, dx, dy, turnedW, turnedH)
-                            else resizeCrop(start, held, dx, dy, turnedW, turnedH, ratio)
+                            show(
+                                if (held == null) moveCrop(start, dx, dy, turnedW, turnedH)
+                                else resizeCrop(start, held, dx, dy, turnedW, turnedH, ratio),
+                            )
                         }
                     },
                 )
@@ -124,16 +127,13 @@ fun CropScreen(photo: Bitmap, initial: CropBox?, onDone: (CropBox) -> Unit, onCa
         ) {
             for (option in Ratio.entries) FilterChip(
                 selected = option == ratio,
-                onClick = { ratio = option; box = centeredCrop(photo.width, photo.height, option, turns) },
+                onClick = { startOver(option, turns) },
                 label = { Text(option.label) },
             )
         }
         Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             TextButton(onClick = onCancel) { Text("Back") }
-            TextButton(onClick = {
-                turns = (turns + 1) % 4
-                box = centeredCrop(photo.width, photo.height, ratio, turns)
-            }) { Text("Rotate") }
+            TextButton(onClick = { startOver(ratio, (turns + 1) % 4) }) { Text("Rotate") }
             Button(onClick = { onDone(box) }) { Text("Next") }
         }
     }

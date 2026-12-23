@@ -7,6 +7,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.character.Characters
 import dev.glyphcam.export.Format
 import dev.glyphcam.export.export
@@ -51,6 +52,26 @@ class ExportTest {
             val whole = renderer.render(scene, Characters, values, 1500, 1125)
             val tiled = renderer.render(scene, Characters, values, 1500, 1125, maxTile = 512)
             assertTrue(backdrop, whole.sameAs(tiled))
+        }
+    }
+
+    @Test fun everyStyleTilesExactly() {
+        val scene = testScene(600, 450)
+        for (style in Registry.styles) {
+            val values = style.descriptor.defaults()
+            val whole = renderer.render(scene, style, values, 900, 675)
+            assertTrue(style.descriptor.id, whole.sameAs(renderer.render(scene, style, values, 900, 675, maxTile = 512)))
+        }
+    }
+
+    @Test fun theFirstPictureOfAStyleEqualsTheSecond() {
+        val scene = testScene(600, 450)
+        for (style in Registry.styles) {
+            val fresh = Renderer(context.assets)
+            val first = fresh.render(scene, style, style.descriptor.defaults(), 900, 675)
+            val second = fresh.render(scene, style, style.descriptor.defaults(), 900, 675)
+            fresh.close()
+            assertTrue(style.descriptor.id, first.sameAs(second))
         }
     }
 

@@ -8,6 +8,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.glyphcam.export.Format
 import dev.glyphcam.photo.CropBox
+import dev.glyphcam.photo.CropDraft
+import dev.glyphcam.photo.Ratio
 import dev.glyphcam.ui.EditorState
 import dev.glyphcam.ui.EditorViewModel
 import dev.glyphcam.ui.ExportState
@@ -96,6 +98,51 @@ class EditorViewModelTest {
         assertEquals(11, vm.state.values.int("size"))
         onMain { vm.redo() }
         assertEquals(30, vm.state.values.int("size"))
+    }
+
+    @Test fun anUnfinishedCropComesBack() {
+        val saved = SavedStateHandle()
+        val first = onMain { EditorViewModel(app, saved) }
+        onMain { first.open(photo()) }
+        waitFor("the crop screen") { first.screen == Screen.CROP }
+        assertEquals(CropDraft(Ratio.FREE, CropBox(0, 0, 400, 300, 0)), first.cropDraft)
+        val turned = CropDraft(Ratio.SQUARE, CropBox(10, 20, 200, 200, 1))
+        onMain { first.changeCrop(turned) }
+
+        val second = onMain { EditorViewModel(app, SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) })) }
+        waitFor("the crop screen again") { second.screen == Screen.CROP }
+        assertEquals(turned, second.cropDraft)
+    }
+
+    @Test fun goingBackAndCroppingTheSameWayShowsAPreviewAgain() {
+        val vm = onMain { EditorViewModel(app, SavedStateHandle()) }
+        onMain { vm.open(photo()) }
+        waitFor("the crop screen") { vm.screen == Screen.CROP }
+        val whole = CropBox(0, 0, 400, 300, 0)
+        onMain { vm.crop(whole) }
+        waitFor("a preview") { vm.preview != null }
+        onMain { vm.back(); vm.crop(whole) }
+        waitFor("the editor again") { vm.screen == Screen.EDIT }
+        waitFor("the second preview") { vm.preview != null }
+    }
+
+    @Test fun undoWhileStillTypingOnlyUndoesTheTyping() {
+        val vm = onMain { EditorViewModel(app, SavedStateHandle()) }
+        openInEditor(vm)
+        onMain { vm.edit("size", 30); vm.commit(); vm.edit("chars", "abc ") }
+        assertTrue(vm.canUndo)
+        onMain { vm.undo() }
+        assertEquals(30, vm.state.values.int("size"))
+        assertEquals("@%#*+=-:. ", vm.state.values.string("chars"))
+        onMain { vm.redo() }
+        assertEquals("abc ", vm.state.values.string("chars"))
+    }
+
+    @Test fun typingAsTheFirstChangeCanBeUndone() {
+        val vm = onMain { EditorViewModel(app, SavedStateHandle()) }
+        openInEditor(vm)
+        onMain { vm.edit("chars", "abc ") }
+        assertTrue(vm.canUndo)
     }
 
     @Test fun failedExportNamesTheSizeAndOffersASmallerOne() {

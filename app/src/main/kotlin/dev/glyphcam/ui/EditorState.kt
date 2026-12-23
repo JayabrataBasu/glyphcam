@@ -15,6 +15,7 @@ class History(initial: EditorState) {
     private val states = ArrayList<EditorState>().apply { add(initial) }
     private var current = 0
 
+    val shown: EditorState get() = states[current]
     val canUndo get() = current > 0
     val canRedo get() = current < states.size - 1
 

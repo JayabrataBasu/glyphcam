@@ -16,6 +16,9 @@ enum class Corner { TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT }
 /** A crop in pixels of the photo after it has been turned [quarterTurns] times clockwise. */
 data class CropBox(val left: Int, val top: Int, val width: Int, val height: Int, val quarterTurns: Int)
 
+/** The crop screen's current choices. */
+data class CropDraft(val ratio: Ratio, val box: CropBox)
+
 /** Dragging cannot make a side shorter than this, unless the photo itself is smaller. */
 const val MIN_CROP = 32
 

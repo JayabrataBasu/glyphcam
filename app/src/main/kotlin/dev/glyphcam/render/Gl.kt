@@ -42,7 +42,11 @@ class Program(vertex: String, fragment: String) {
     private fun at(name: String) = locations.getOrPut(name) { glGetUniformLocation(id, name) }
 }
 
+/** A texture unit no shader reads from, so that making a texture never replaces one a shader is about to use. */
+private const val SPARE_UNIT = 7
+
 fun newTexture(target: Int, minFilter: Int, magFilter: Int): Int {
+    glActiveTexture(GL_TEXTURE0 + SPARE_UNIT)
     val id = IntArray(1)
     glGenTextures(1, id, 0)
     glBindTexture(target, id[0])

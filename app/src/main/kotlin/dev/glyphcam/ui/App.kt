@@ -13,6 +13,7 @@ import dev.glyphcam.photo.CameraScreen
 fun App(vm: EditorViewModel) {
     val photo = vm.photo
     val cropped = vm.cropped
+    val draft = vm.cropDraft
     when {
         vm.busy -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         vm.screen == Screen.CAMERA -> CameraScreen(
@@ -20,7 +21,8 @@ fun App(vm: EditorViewModel) {
             onError = { vm.closeCamera(); vm.message = it },
             onCancel = vm::closeCamera,
         )
-        vm.screen == Screen.CROP && photo != null -> CropScreen(photo, vm.cropBox, onDone = vm::crop, onCancel = vm::back)
+        vm.screen == Screen.CROP && photo != null && draft != null ->
+            CropScreen(photo, draft, onChange = vm::changeCrop, onDone = vm::crop, onCancel = vm::back)
         vm.screen == Screen.EDIT && cropped != null -> EditorScreen(vm, cropped)
         else -> StartScreen(vm.message, { vm.message = it }, onCamera = vm::openCamera, onPicked = vm::open)
     }

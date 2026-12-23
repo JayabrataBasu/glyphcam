@@ -16,7 +16,10 @@ import dev.glyphcam.export.Format
 import dev.glyphcam.export.export
 import dev.glyphcam.export.exportSize
 import dev.glyphcam.photo.CropBox
+import dev.glyphcam.photo.CropDraft
+import dev.glyphcam.photo.Ratio
 import dev.glyphcam.photo.applyCrop
+import dev.glyphcam.photo.centeredCrop
 import dev.glyphcam.photo.loadPhoto
 import dev.glyphcam.render.PREVIEW_EDGE
 import dev.glyphcam.render.Renderer
@@ -40,6 +43,7 @@ typealias Draw = (photo: Bitmap, state: EditorState, width: Int, height: Int) ->
 
 private const val PHOTO = "photo"
 private const val CROP = "crop"
+private const val DRAFT = "draft"
 private const val STATE = "state"
 
 /** The photo, its crop, the chosen look and the preview. Survives rotation and being closed by Android. */
@@ -58,7 +62,7 @@ class EditorViewModel @JvmOverloads constructor(
     var message by mutableStateOf<String?>(null)
     var photo by mutableStateOf<Bitmap?>(null)
         private set
-    var cropBox by mutableStateOf<CropBox?>(null)
+    var cropDraft by mutableStateOf<CropDraft?>(null)
         private set
     var cropped by mutableStateOf<Bitmap?>(null)
         private set
@@ -76,7 +80,8 @@ class EditorViewModel @JvmOverloads constructor(
 
     private val history = History(state)
 
-    private data class Request(val photo: Bitmap, val state: EditorState)
+    /** Not a data class: asking again for the same picture must count as a new request. */
+    private class Request(val photo: Bitmap, val state: EditorState)
 
     /** Only the newest request is kept, so settings changed during a render skip straight to the last one. */
     private val requests = MutableStateFlow<Request?>(null)
@@ -101,7 +106,8 @@ class EditorViewModel @JvmOverloads constructor(
                 val loaded = withContext(Dispatchers.IO) { copyAndLoad(context, uri, file) }
                 saved[PHOTO] = file.path
                 saved.remove<IntArray>(CROP)
-                cropBox = null
+                changeCrop(CropDraft(Ratio.FREE, centeredCrop(loaded.width, loaded.height, Ratio.FREE, 0)))
+                exportState = if (exportState == ExportState.Working) exportState else ExportState.Idle
                 cropped = null
                 preview = null
                 photo = loaded
@@ -136,8 +142,10 @@ class EditorViewModel @JvmOverloads constructor(
             try {
                 val loaded = loadPhoto(getApplication<Application>().contentResolver, Uri.fromFile(file))
                 photo = loaded
+                cropDraft = saved.get<IntArray>(DRAFT)?.let { CropDraft(Ratio.entries[it[5]], boxOf(it)) }
+                    ?: CropDraft(Ratio.FREE, centeredCrop(loaded.width, loaded.height, Ratio.FREE, 0))
                 val c = saved.get<IntArray>(CROP)
-                if (c == null) screen = Screen.CROP else crop(CropBox(c[0], c[1], c[2], c[3], c[4]))
+                if (c == null) screen = Screen.CROP else crop(boxOf(c))
             } catch (e: IOException) {
                 message = "The last photo could not be opened again"
             } finally {
@@ -146,13 +154,21 @@ class EditorViewModel @JvmOverloads constructor(
         }
     }
 
+    private fun boxOf(n: IntArray) = CropBox(n[0], n[1], n[2], n[3], n[4])
+    private fun numbersOf(b: CropBox) = intArrayOf(b.left, b.top, b.width, b.height, b.quarterTurns)
+
+    /** Remembers what the crop screen shows. */
+    fun changeCrop(draft: CropDraft) {
+        cropDraft = draft
+        saved[DRAFT] = numbersOf(draft.box) + draft.ratio.ordinal
+    }
+
     fun crop(box: CropBox) {
         val whole = photo ?: return
         viewModelScope.launch {
             try {
                 val result = withContext(Dispatchers.Default) { applyCrop(whole, box) }
-                saved[CROP] = intArrayOf(box.left, box.top, box.width, box.height, box.quarterTurns)
-                cropBox = box
+                saved[CROP] = numbersOf(box)
                 cropped = result
                 preview = null
                 message = null
@@ -167,7 +183,10 @@ class EditorViewModel @JvmOverloads constructor(
     fun back() {
         message = null
         when (screen) {
-            Screen.EDIT -> screen = Screen.CROP
+            Screen.EDIT -> {
+                screen = Screen.CROP
+                saved.remove<IntArray>(CROP)
+            }
             Screen.CROP -> {
                 screen = Screen.START
                 saved.remove<String>(PHOTO)
@@ -180,7 +199,10 @@ class EditorViewModel @JvmOverloads constructor(
     }
 
     /** Changes one setting straight away. Call [commit] when the change is finished, to make it one undo step. */
-    fun edit(id: String, value: Any) = show(state.copy(values = state.values.choose(id, value)))
+    fun edit(id: String, value: Any) {
+        show(state.copy(values = state.values.choose(id, value)))
+        historyChanged()
+    }
 
     fun commit() {
         history.push(state)
@@ -193,12 +215,14 @@ class EditorViewModel @JvmOverloads constructor(
         commit()
     }
 
-    fun undo() { show(history.undo()); historyChanged() }
-    fun redo() { show(history.redo()); historyChanged() }
+    // A change still being made, such as text being typed, becomes its own step first.
+    fun undo() { commit(); show(history.undo()); historyChanged() }
+    fun redo() { commit(); show(history.redo()); historyChanged() }
 
     private fun historyChanged() {
-        canUndo = history.canUndo
-        canRedo = history.canRedo
+        val unfinished = state != history.shown
+        canUndo = history.canUndo || unfinished
+        canRedo = history.canRedo && !unfinished
     }
 
     private fun show(next: EditorState) {
@@ -240,7 +264,7 @@ class EditorViewModel @JvmOverloads constructor(
         }
     }
 
-    /** Forgets the last result, so the sheet opens fresh. */
+    /** The result has been shown in the sheet and the sheet is closed; an export still running is kept. */
     fun exportSeen() {
         if (exportState != ExportState.Working) exportState = ExportState.Idle
     }

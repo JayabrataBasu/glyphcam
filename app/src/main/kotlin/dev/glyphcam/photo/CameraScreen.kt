@@ -24,6 +24,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +35,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import java.io.File
+import java.util.concurrent.ExecutionException
 
 /** Live camera view with a shutter button. The photo goes to the app's private cache. */
 @Composable
@@ -47,8 +49,20 @@ fun CameraScreen(onPhoto: (Uri) -> Unit, onError: (String) -> Unit, onCancel: ()
             cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA
         }
     }
+    // Until the camera has started, taking a photo or switching camera would throw.
+    var ready by remember { mutableStateOf(false) }
+    val reportError by rememberUpdatedState(onError)
     DisposableEffect(owner) {
         controller.bindToLifecycle(owner)
+        val starting = controller.initializationFuture
+        starting.addListener({
+            try {
+                starting.get()
+                ready = true
+            } catch (e: ExecutionException) {
+                reportError("The camera could not be started")
+            }
+        }, ContextCompat.getMainExecutor(context))
         onDispose { controller.unbind() }
     }
     BackHandler(onBack = onCancel)
@@ -89,12 +103,12 @@ fun CameraScreen(onPhoto: (Uri) -> Unit, onError: (String) -> Unit, onCancel: ()
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextButton(onClick = onCancel) { Text("Cancel") }
-            Button(onClick = ::takePhoto, enabled = !busy) { Text("Take photo") }
+            Button(onClick = ::takePhoto, enabled = ready && !busy) { Text("Take photo") }
             TextButton(onClick = {
                 val other = if (controller.cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA)
                     CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
                 if (controller.hasCamera(other)) controller.cameraSelector = other
-            }, enabled = !busy) { Text("Flip") }
+            }, enabled = ready && !busy) { Text("Flip") }
         }
     }
 }
