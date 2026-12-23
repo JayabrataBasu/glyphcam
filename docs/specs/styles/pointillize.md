@@ -1,13 +1,13 @@
 # Pointillize
 Family: Print and paper (FRAME +)
 Evidence: L (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: not yet compared
+Check: changed (2026-12-23)
 
 ## Method
-overlapping coloured dots
+jittered rows of coloured dots
 
 ## Settings (our design; shared FRAME/CELL settings in `../shared-effects-extras.md` also apply)
-dot 2..30 (8), jitter 0..100 (60), colour boost 0..200 (120), background col, seed
+dot 2..40 (20), jitter 0..100 (40), colour boost 0..200 (120), background col (black), variation
 
 ## Reference
-None yet.
+Upgrade-window preview, viewed 2026-12-23. Separate round dots in the photo's colours on black, in slightly uneven rows; they hardly overlap.
