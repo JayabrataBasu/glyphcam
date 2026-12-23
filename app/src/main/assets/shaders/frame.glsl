@@ -1,0 +1,114 @@
+#version 310 es
+// Shared by every whole-picture style; the style's own file follows and defines `vec4 style(vec2 p)`.
+// Positions and sizes are in units of a 1080-wide picture, so preview, export and export tiles agree.
+precision highp float;
+precision highp int;
+uniform highp sampler2D uPhoto;
+uniform vec2 uOffset;
+uniform float uUnit;                 // output pixels per unit
+uniform vec2 uSize;                  // of the whole picture, in units
+uniform float uTexels;               // photo pixels per unit
+uniform int uSeed;
+uniform float u_strength;
+uniform int u_frameBlend;
+uniform float u_brightness;
+uniform float u_contrast;
+out vec4 color;
+
+const float PI = 3.14159265;
+
+float luma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+// Repeatable random number in 0..1 for a whole-numbered place. `use` keeps different uses apart.
+float rnd(vec2 place, int use) {
+    uvec3 v = uvec3(ivec3(ivec2(floor(place)), use * 131 + uSeed)) * 1664525u + 1013904223u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    return float(v.x >> 8u) / 16777216.0;
+}
+
+// Smooth random hills, 0..1, one unit apart.
+float hills(vec2 p, int use) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(rnd(i, use), rnd(i + vec2(1, 0), use), f.x), mix(rnd(i + vec2(0, 1), use), rnd(i + vec2(1, 1), use), f.x), f.y);
+}
+
+vec2 turn(vec2 p, float degrees) {
+    float a = radians(degrees);
+    return vec2(cos(a) * p.x + sin(a) * p.y, -sin(a) * p.x + cos(a) * p.y);
+}
+
+vec3 toned(vec3 c) { return clamp((c - 0.5) * (1.0 + u_contrast / 100.0) + 0.5 + u_brightness / 200.0, 0.0, 1.0); }
+
+// The photo at p, averaged over about `wide` units, before and after Brightness and Contrast.
+vec3 photoAt(vec2 p, float wide) {
+    return textureLod(uPhoto, p / uSize, log2(max(max(wide, 1.0 / uUnit) * uTexels, 1.0))).rgb;
+}
+vec3 pic(vec2 p, float wide) { return toned(photoAt(p, wide)); }
+
+// A round, smooth blur: small averages spread over a disc.
+vec3 soft(vec2 p, float radius) {
+    if (radius <= 0.0) return pic(p, 0.0);
+    vec3 sum = vec3(0.0);
+    float all = 0.0;
+    for (int i = 0; i < 16; i++) {
+        float r = sqrt((float(i) + 0.5) / 16.0);
+        float a = float(i) * 2.39996323;
+        float w = 1.2 - r * r;
+        sum += w * pic(p + radius * r * vec2(cos(a), sin(a)), radius * 0.5);
+        all += w;
+    }
+    return sum / all;
+}
+
+// How strongly brightness and colour change at p, compared over `reach` units.
+float edge(vec2 p, float reach) {
+    vec3 x = pic(p + vec2(reach, 0), reach) - pic(p - vec2(reach, 0), reach);
+    vec3 y = pic(p + vec2(0, reach), reach) - pic(p - vec2(0, reach), reach);
+    return sqrt(dot(x, x) + dot(y, y)) / 1.7320508;
+}
+
+// 1 inside, 0 outside; d is the distance outside an edge in units, softened over one output pixel.
+float inside(float d) { return clamp(0.5 - d * uUnit, 0.0, 1.0); }
+
+vec4 style(vec2 p);
+
+float dodge(float a, float b) { return a <= 0.0 ? 0.0 : min(1.0, a / max(1.0 - b, 1e-4)); }
+float burn(float a, float b) { return a >= 1.0 ? 1.0 : 1.0 - min(1.0, (1.0 - a) / max(b, 1e-4)); }
+
+// Moves a colour to brightness l and back into range without changing its hue.
+vec3 withLuma(vec3 c, float l) {
+    c += l - luma(c);
+    float low = min(c.r, min(c.g, c.b)), high = max(c.r, max(c.g, c.b));
+    if (low < 0.0) c = l + (c - l) * l / max(l - low, 1e-4);
+    if (high > 1.0) c = l + (c - l) * (1.0 - l) / max(high - l, 1e-4);
+    return clamp(c, 0.0, 1.0);
+}
+
+vec3 blended(vec3 a, vec3 b) {
+    vec3 multiply = a * b, screen = a + b - a * b;
+    if (u_frameBlend == 1) return multiply;
+    if (u_frameBlend == 2) return screen;
+    if (u_frameBlend == 3) return mix(2.0 * multiply, 2.0 * screen - 1.0, step(0.5, a));
+    if (u_frameBlend == 4) return mix(2.0 * multiply + a * a * (1.0 - 2.0 * b), 2.0 * a * (1.0 - b) + sqrt(a) * (2.0 * b - 1.0), step(0.5, b));
+    if (u_frameBlend == 5) return mix(2.0 * multiply, 2.0 * screen - 1.0, step(0.5, b));
+    if (u_frameBlend == 6) return min(a, b);
+    if (u_frameBlend == 7) return max(a, b);
+    if (u_frameBlend == 8) return vec3(dodge(a.r, b.r), dodge(a.g, b.g), dodge(a.b, b.b));
+    if (u_frameBlend == 9) return vec3(burn(a.r, b.r), burn(a.g, b.g), burn(a.b, b.b));
+    if (u_frameBlend == 10) return abs(a - b);
+    if (u_frameBlend == 11) return a + b - 2.0 * multiply;
+    if (u_frameBlend == 12) return withLuma(b, luma(a));
+    if (u_frameBlend == 13) return withLuma(a, luma(b));
+    return b;
+}
+
+void main() {
+    vec2 p = (gl_FragCoord.xy + uOffset) / uUnit;
+    vec3 photo = photoAt(p, 0.0);
+    vec4 drawn = style(p);
+    color = vec4(mix(photo, blended(photo, clamp(drawn.rgb, 0.0, 1.0)), u_strength / 100.0 * drawn.a), 1.0);
+}
+

@@ -15,7 +15,7 @@ import dev.glyphcam.effects.ColorPick
 import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Setting
 import dev.glyphcam.effects.Slider
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Toggle
 import dev.glyphcam.effects.Values
 import dev.glyphcam.effects.character.cellSettings
@@ -36,7 +36,7 @@ private fun CellTones.tileColor(i: Int, values: Values) = if (values.bool("inver
 private fun CellTones.level(i: Int, values: Values) = adjust(light[i]).let { if (values.bool("invert")) 1 - it else it }
 
 /** One tile per cell. */
-abstract class TileStyle(id: String, name: String, settings: List<Setting>, category: String = "Pixel & Blocks") : Style {
+abstract class TileStyle(id: String, name: String, settings: List<Setting>, category: String = "Pixel & Blocks") : CellStyle {
     override val cellAspect = 1f
     override val descriptor = EffectDescriptor(id, name, category, settings)
 

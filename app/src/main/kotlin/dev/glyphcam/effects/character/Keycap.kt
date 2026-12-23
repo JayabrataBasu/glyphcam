@@ -12,7 +12,7 @@ import dev.glyphcam.effects.Choice
 import dev.glyphcam.effects.ColorPick
 import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Slider
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Toggle
 import dev.glyphcam.effects.Values
 
@@ -21,7 +21,7 @@ private const val LIGHT_BACKGROUND = 0xFFE9ECEA.toInt()
 private const val ACCENT_FROM = 0.9f
 
 /** Keyboard keys lit by the photo, each with a character on it. */
-object Keycap : Style {
+object Keycap : CellStyle {
     override val cellAspect = 1f
 
     override val descriptor = EffectDescriptor(

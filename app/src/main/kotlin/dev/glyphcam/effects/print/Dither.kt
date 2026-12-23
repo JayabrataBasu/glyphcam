@@ -8,7 +8,7 @@ import dev.glyphcam.effects.Choice
 import dev.glyphcam.effects.ColorPick
 import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Slider
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Values
 import dev.glyphcam.effects.character.ORIGINAL
 import dev.glyphcam.effects.character.backdropSettings
@@ -52,7 +52,7 @@ private val PATTERNS = listOf(
 )
 
 /** The photo in a few colours, mixed by eye from fine dots. */
-object Dither : Style {
+object Dither : CellStyle {
     override val cellAspect = 1f
     override val descriptor = EffectDescriptor(
         "dither", "Dither", "Print & Paper",

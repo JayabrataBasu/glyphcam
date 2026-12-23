@@ -8,7 +8,7 @@ import dev.glyphcam.cells.gridSpec
 import dev.glyphcam.cells.sampleGrid
 import dev.glyphcam.effects.Choice
 import dev.glyphcam.effects.Slider
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.render.fitWithin
 import kotlin.math.hypot
 import org.junit.Assert.assertArrayEquals
@@ -21,7 +21,7 @@ class TilesTest {
     private val gray = 0xFF808080.toInt()
     private val flat = CellGrid(10, 10, FloatArray(100) { 0.5f }, IntArray(100) { gray })
 
-    private fun Style.plan(vararg changes: Pair<String, Any>, grid: CellGrid = flat, seed: Int = 1) =
+    private fun CellStyle.plan(vararg changes: Pair<String, Any>, grid: CellGrid = flat, seed: Int = 1) =
         plan(grid, changes.fold(descriptor.defaults()) { v, (id, x) -> v.with(id, x) }, seed)
 
     @Test fun hexCellsReachEveryCornerOfThePicture() {
@@ -120,7 +120,7 @@ class TilesTest {
     }
 
     @Test fun settingsMatchTheRecord() {
-        fun Style.range(id: String) = (descriptor.settings.first { it.id == id } as Slider).run { Triple(min, max, default) }
+        fun CellStyle.range(id: String) = (descriptor.settings.first { it.id == id } as Slider).run { Triple(min, max, default) }
         assertEquals(Triple(3, 80, 11), PixelArt.range("size"))
         assertEquals(Triple(5, 80, 11), Lego.range("size"))
         assertEquals(Triple(4, 60, 12), Voxel.range("size"))

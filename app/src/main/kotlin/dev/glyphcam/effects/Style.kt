@@ -5,10 +5,13 @@ import dev.glyphcam.cells.Layout
 import dev.glyphcam.cells.Marks
 import dev.glyphcam.cells.RectLayout
 
-/** A character style: its settings, and how it turns cells into marks. */
-interface Style {
+/** Anything in the row of styles. */
+sealed interface Style {
     val descriptor: EffectDescriptor
+}
 
+/** A character or tile style: how it turns cells into marks. */
+interface CellStyle : Style {
     /** Cell width divided by cell height. */
     val cellAspect: Float
 

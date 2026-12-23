@@ -17,6 +17,8 @@ import dev.glyphcam.effects.character.Dots
 import dev.glyphcam.effects.character.Keycap
 import dev.glyphcam.effects.character.Lines
 import dev.glyphcam.effects.character.Mixed
+import dev.glyphcam.effects.print.PRINTS
+import dev.glyphcam.effects.print.Warhol
 import dev.glyphcam.effects.tiles.HexMosaic
 import dev.glyphcam.effects.tiles.Honeycomb
 import dev.glyphcam.effects.tiles.LedMatrix
@@ -160,6 +162,40 @@ class RenderTest {
             assertEquals(setOf(Color.WHITE), tile(HexMosaic, Color.WHITE, "orientation" to orientation, "size" to 43).toSet())
         // Every pixel belongs to a face; the darkest face is 0.55 of white.
         assertTrue(tile(Voxel, Color.WHITE, "size" to 43).all { Color.green(it) >= 138 })
+    }
+
+    @Test fun noStrengthLeavesThePhoto() {
+        for (style in PRINTS) for (color in listOf(Color.RED, Color.WHITE, 0xFF336699.toInt()))
+            assertEquals(style.descriptor.id, setOf(color), tile(style, color, "strength" to 0).toSet())
+    }
+
+    /** Average green of each square block of [size] pixels. */
+    private fun blocks(b: Bitmap, size: Int): List<Double> {
+        val all = pixels(b)
+        val across = b.width / size
+        val sums = LongArray(across * (b.height / size))
+        for (i in all.indices) sums[i / b.width / size * across + i % b.width / size] += Color.green(all[i]).toLong()
+        return sums.map { it / (size * size).toDouble() }
+    }
+
+    @Test fun warholCopiesAllDiffer() {
+        val scene = testScene(600, 800)
+        for (set in 1..8) {
+            val out = renderer.render(scene, Warhol, values(Warhol, "set" to set), 540, 720)
+            val copies = (0..8).map { Bitmap.createBitmap(out, it % 3 * 180 + 10, it / 3 * 240 + 10, 160, 220) }
+            for (i in 0..8) for (j in 0 until i) assertTrue("set $set: $i and $j", !copies[i].sameAs(copies[j]))
+        }
+    }
+
+    @Test fun printsLookTheSameInTheExport() {
+        val scene = testScene(600, 800)
+        for (style in PRINTS) {
+            val v = values(style)
+            val p = blocks(renderer.render(scene, style, v, 1080, 1440), 40)
+            val q = blocks(renderer.render(scene, style, v, 2160, 2880), 80)
+            val off = p.indices.sumOf { kotlin.math.abs(p[it] - q[it]) } / p.size
+            assertTrue("${style.descriptor.id} differs by $off", off < 5)
+        }
     }
 
     @Test fun voxelOutlineGrowsFromTheStart() {

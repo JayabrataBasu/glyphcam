@@ -8,7 +8,7 @@ import dev.glyphcam.cells.planGlyphs
 import dev.glyphcam.cells.rampCodePoints
 import dev.glyphcam.cells.tone
 import dev.glyphcam.effects.EffectDescriptor
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Values
 import kotlin.math.sqrt
 
@@ -19,7 +19,7 @@ private const val GEOMETRIC = "Geometric"
 private const val SMALLEST = 1 / 255f
 
 /** Solid and shaded blocks. */
-object Block : Style {
+object Block : CellStyle {
     private val ramp = rampCodePoints(RAMPS.getValue("Blocks"))
     override val cellAspect = 1f
     override val descriptor = EffectDescriptor("block-chars", "Block", TEXT, cellSettings(sizeLabel = "Block Size"))
@@ -32,7 +32,7 @@ object Block : Style {
 }
 
 /** One geometric shape per cell, larger where the photo is brighter. */
-abstract class ShapeStyle(id: String, name: String, category: String, sizeLabel: String, hideShadows: Int, randomize: Boolean) : Style {
+abstract class ShapeStyle(id: String, name: String, category: String, sizeLabel: String, hideShadows: Int, randomize: Boolean) : CellStyle {
     private val canRandomize = randomize
     override val cellAspect = 1f
     override val descriptor =

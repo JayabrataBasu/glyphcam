@@ -13,6 +13,8 @@ import dev.glyphcam.cells.GridSpec
 import dev.glyphcam.cells.RectLayout
 import dev.glyphcam.cells.gridSpec
 import dev.glyphcam.cells.sampleGrid
+import dev.glyphcam.effects.CellStyle
+import dev.glyphcam.effects.FrameStyle
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
 import java.nio.ByteBuffer
@@ -29,7 +31,7 @@ class Renderer(private val assets: AssetManager) {
     private var target: Target? = null
     private var readBack: ByteBuffer = ByteBuffer.allocateDirect(0)
 
-    private class Tools(val marks: MarkRenderer, val backdrop: Backdrop, val largestTexture: Int)
+    private class Tools(val marks: MarkRenderer, val frames: FrameRenderer, val backdrop: Backdrop, val largestTexture: Int)
 
     /** The current photo on the GPU, and a small copy for measuring cells. */
     private class LoadedPhoto(val source: Bitmap, val texture: PhotoTexture, val small: IntArray, val smallW: Int, val smallH: Int) {
@@ -47,32 +49,42 @@ class Renderer(private val assets: AssetManager) {
     /**
      * Blocks until the picture is ready; do not call on the UI thread. [photo] must not change afterwards.
      * A picture with a side longer than [maxTile] is drawn in tiles and put together.
+     * [magnify] enlarges the marks of a [FrameStyle], for pictures too small to show them.
      */
     fun render(
         photo: Bitmap, style: Style, values: Values, outW: Int, outH: Int, seed: Int = 1, maxTile: Int = MAX_TILE,
+        magnify: Float = 1f,
     ): Bitmap = thread.run {
         val tools = tools ?: makeTools().also { tools = it }
         val loaded = load(photo)
-        val spec = gridSpec(outW, outH, values.int("size"), style.layout(values))
-        val marks = style.plan(loaded.cells(spec, style.samplesX, style.samplesY, outW, outH), values, seed)
-        val backdrop = tools.backdrop.prepare(loaded.texture, values, outW)
-        tools.marks.load(marks, spec, backdrop, values, outW, outH)
+        val draw: (Target, Int, Int) -> Unit = when (style) {
+            is CellStyle -> {
+                val spec = gridSpec(outW, outH, values.int("size"), style.layout(values))
+                val marks = style.plan(loaded.cells(spec, style.samplesX, style.samplesY, outW, outH), values, seed)
+                tools.marks.load(marks, spec, tools.backdrop.prepare(loaded.texture, values, outW), values, outW, outH)
+                tools.marks::draw
+            }
+            is FrameStyle -> {
+                tools.frames.load(style, loaded.texture, values, outW, outH, outW / 1080f * magnify, seed)
+                tools.frames::draw
+            }
+        }
         val limit = minOf(maxTile, tools.largestTexture)
         if (outW <= limit && outH <= limit) {
             val target = targetOf(outW, outH)
-            tools.marks.draw(target, 0, 0)
+            draw(target, 0, 0)
             read(target)
-        } else drawTiles(tools.marks, outW, outH, limit)
+        } else drawTiles(outW, outH, limit, draw)
     }
 
-    private fun drawTiles(marks: MarkRenderer, outW: Int, outH: Int, limit: Int): Bitmap {
+    private fun drawTiles(outW: Int, outH: Int, limit: Int, draw: (Target, Int, Int) -> Unit): Bitmap {
         val whole = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(whole)
         val replace = Paint().apply { blendMode = BlendMode.SRC }
         val target = Target(minOf(limit, outW), minOf(limit, outH))
         try {
             for (top in 0 until outH step target.height) for (left in 0 until outW step target.width) {
-                marks.draw(target, left, top)
+                draw(target, left, top)
                 val tile = read(target)
                 // What sticks out past the right and bottom edges is cut off here.
                 canvas.drawBitmap(tile, left.toFloat(), top.toFloat(), replace)
@@ -101,6 +113,7 @@ class Renderer(private val assets: AssetManager) {
         glDisable(GL_DITHER)
         return Tools(
             MarkRenderer(Program(vertex, text("marks.frag"))),
+            FrameRenderer(assets, vertex),
             Backdrop(Program(vertex, text("blur.frag"))),
             IntArray(1).also { glGetIntegerv(GL_MAX_TEXTURE_SIZE, it, 0) }[0],
         )

@@ -3,7 +3,7 @@ package dev.glyphcam.effects.character
 import dev.glyphcam.cells.CellGrid
 import dev.glyphcam.cells.Marks
 import dev.glyphcam.cells.Shape
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,7 +17,7 @@ class StudioKeycapTest {
     /** Brightness rises evenly from black to white over 100 cells. */
     private val ramp = CellGrid(10, 10, FloatArray(100) { it / 99f }, IntArray(100) { gray })
 
-    private fun Style.with(vararg changes: Pair<String, Any>, grid: CellGrid = ramp, seed: Int = 1): Marks =
+    private fun CellStyle.with(vararg changes: Pair<String, Any>, grid: CellGrid = ramp, seed: Int = 1): Marks =
         plan(grid, changes.fold(descriptor.defaults()) { v, (id, x) -> v.with(id, x) }, seed)
 
     @Test fun paletteEndsAndMiddle() {

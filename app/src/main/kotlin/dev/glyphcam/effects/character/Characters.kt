@@ -6,11 +6,11 @@ import dev.glyphcam.cells.planGlyphs
 import dev.glyphcam.cells.rampCodePoints
 import dev.glyphcam.cells.tone
 import dev.glyphcam.effects.EffectDescriptor
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Values
 
 /** The photo drawn with text characters, denser where it is brighter. */
-object Characters : Style {
+object Characters : CellStyle {
     override val cellAspect = 0.6f
 
     override val descriptor = EffectDescriptor(

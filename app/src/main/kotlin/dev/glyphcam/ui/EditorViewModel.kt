@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.Style
 import dev.glyphcam.export.Format
@@ -61,6 +62,8 @@ class EditorViewModel @JvmOverloads constructor(
 ) : AndroidViewModel(app) {
     private val renderer by lazy { Renderer(app.assets) }
     private val draw: Draw = draw ?: { photo, s, w, h -> renderer.render(photo, styleOf(s.styleId), s.values, w, h, s.seed) }
+
+    private val drawSmall: Draw = draw ?: { photo, s, w, h -> renderer.render(photo, styleOf(s.styleId), s.values, w, h, s.seed, magnify = 3f) }
 
     var screen by mutableStateOf(Screen.START)
         private set
@@ -253,9 +256,9 @@ class EditorViewModel @JvmOverloads constructor(
         thumbnailJob = viewModelScope.launch {
             for (style in Registry.styles) {
                 val id = style.descriptor.id
-                val look = EditorState(id, style.descriptor.defaults().with("size", THUMBNAIL_SIZE), 1)
+                val look = EditorState(id, style.descriptor.defaults().let { if (style is CellStyle) it.with("size", THUMBNAIL_SIZE) else it }, 1)
                 try {
-                    val small = withContext(Dispatchers.Default) { draw(picture, look, w, h) }
+                    val small = withContext(Dispatchers.Default) { drawSmall(picture, look, w, h) }
                     thumbnails = thumbnails + (id to small)
                 } catch (e: CancellationException) {
                     throw e

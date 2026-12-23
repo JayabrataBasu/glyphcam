@@ -4,7 +4,7 @@ import dev.glyphcam.cells.CellGrid
 import dev.glyphcam.cells.Marks
 import dev.glyphcam.cells.Shape
 import dev.glyphcam.effects.Slider
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import kotlin.math.sqrt
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -19,7 +19,7 @@ class ShapeStylesTest {
         return CellGrid(10, 10, lum, IntArray(100) { -1 })
     }
 
-    private fun Style.at(l: Float, vararg changes: Pair<String, Any>, seed: Int = 1): Marks =
+    private fun CellStyle.at(l: Float, vararg changes: Pair<String, Any>, seed: Int = 1): Marks =
         plan(oneAt(l), changes.fold(descriptor.defaults().with("hideShadows", 0)) { v, (id, x) -> v.with(id, x) }, seed)
 
     private val single = mapOf(Dots to Shape.DOT, Cross to Shape.CROSS, Diamond to Shape.DIAMOND, Lines to Shape.HLINE, Diagonal to Shape.DIAGONAL)

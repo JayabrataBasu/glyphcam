@@ -7,7 +7,7 @@ import dev.glyphcam.cells.bayer
 import dev.glyphcam.cells.tone
 import dev.glyphcam.cells.whitePoint
 import dev.glyphcam.effects.EffectDescriptor
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Values
 
 private val DOT_BITS = intArrayOf(0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80)
@@ -20,7 +20,7 @@ fun brailleCodePoint(dots: BooleanArray): Int {
 }
 
 /** Eight dithered dots per cell, so it shows more detail than one character could. */
-object Braille : Style {
+object Braille : CellStyle {
     override val cellAspect = 0.6f
     override val samplesX = 2
     override val samplesY = 4

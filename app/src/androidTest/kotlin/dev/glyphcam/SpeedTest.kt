@@ -40,6 +40,7 @@ class SpeedTest {
             val name = style.descriptor.id
             val v = style.descriptor.defaults()
             measure("$name contrast slider", 10) { renderer.draw(style, v.with("contrast", 40 + it), preview) }
+            if (!v.has("size")) continue
             measure("$name size slider", 10) { renderer.draw(style, v.with("size", 11 + it), preview) }
             measure("$name smallest size", 5) { renderer.draw(style, v.with("size", 3).with("contrast", 40 + it), preview) }
         }

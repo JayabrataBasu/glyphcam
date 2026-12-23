@@ -11,13 +11,13 @@ import dev.glyphcam.cells.tone
 import dev.glyphcam.effects.Choice
 import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Slider
-import dev.glyphcam.effects.Style
+import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Values
 
 private const val SHAPES = "Shapes"
 
 /** Dots and little checkerboards, or characters, over a blurred and dimmed photo. */
-object AsciiStudio : Style {
+object AsciiStudio : CellStyle {
     override val cellAspect = 1f
     override fun aspect(values: Values) = if (values.string("marks") == SHAPES) cellAspect else 0.6f
 
