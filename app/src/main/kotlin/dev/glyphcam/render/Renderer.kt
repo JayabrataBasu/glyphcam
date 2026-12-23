@@ -9,8 +9,10 @@ import android.graphics.Paint
 import android.opengl.GLES31.*
 import android.opengl.GLUtils
 import dev.glyphcam.cells.CellGrid
-import dev.glyphcam.cells.gridSize
-import dev.glyphcam.cells.sampleCells
+import dev.glyphcam.cells.GridSpec
+import dev.glyphcam.cells.RectLayout
+import dev.glyphcam.cells.gridSpec
+import dev.glyphcam.cells.sampleGrid
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
 import java.nio.ByteBuffer
@@ -31,11 +33,15 @@ class Renderer(private val assets: AssetManager) {
 
     /** The current photo on the GPU, and a small copy for measuring cells. */
     private class LoadedPhoto(val source: Bitmap, val texture: PhotoTexture, val small: IntArray, val smallW: Int, val smallH: Int) {
-        var grid: CellGrid? = null
+        private var grid: CellGrid? = null
+        private var gridFor: GridSpec? = null
 
-        fun cells(cols: Int, rows: Int): CellGrid =
-            grid?.takeIf { it.cols == cols && it.rows == rows }
-                ?: sampleCells(small, smallW, smallH, cols, rows).also { grid = it }
+        /** [spec] was made for [outW] x [outH]. Rectangles can be measured several times finer than the marks. */
+        fun cells(spec: GridSpec, finerX: Int, finerY: Int, outW: Int, outH: Int): CellGrid {
+            val wanted = if (spec.layout is RectLayout) spec.copy(cols = spec.cols * finerX, rows = spec.rows * finerY) else spec
+            grid?.let { if (gridFor == wanted) return it }
+            return sampleGrid(small, smallW, smallH, wanted, outW, outH).also { grid = it; gridFor = wanted }
+        }
     }
 
     /**
@@ -47,10 +53,10 @@ class Renderer(private val assets: AssetManager) {
     ): Bitmap = thread.run {
         val tools = tools ?: makeTools().also { tools = it }
         val loaded = load(photo)
-        val (cols, rows) = gridSize(outW, outH, values.int("size"), style.aspect(values))
-        val marks = style.plan(loaded.cells(cols * style.samplesX, rows * style.samplesY), values, seed)
+        val spec = gridSpec(outW, outH, values.int("size"), style.layout(values))
+        val marks = style.plan(loaded.cells(spec, style.samplesX, style.samplesY, outW, outH), values, seed)
         val backdrop = tools.backdrop.prepare(loaded.texture, values, outW)
-        tools.marks.load(marks, backdrop, values, outW, outH)
+        tools.marks.load(marks, spec, backdrop, values, outW, outH)
         val limit = minOf(maxTile, tools.largestTexture)
         if (outW <= limit && outH <= limit) {
             val target = targetOf(outW, outH)

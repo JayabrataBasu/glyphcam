@@ -11,10 +11,19 @@ import dev.glyphcam.effects.character.Dots
 import dev.glyphcam.effects.character.Keycap
 import dev.glyphcam.effects.character.Lines
 import dev.glyphcam.effects.character.Mixed
+import dev.glyphcam.effects.tiles.Disco
+import dev.glyphcam.effects.tiles.HexMosaic
+import dev.glyphcam.effects.tiles.Honeycomb
+import dev.glyphcam.effects.tiles.LedMatrix
+import dev.glyphcam.effects.tiles.Lego
+import dev.glyphcam.effects.tiles.Mosaic
+import dev.glyphcam.effects.tiles.PixelArt
+import dev.glyphcam.effects.tiles.Voxel
 
 /** Every style in the app, in the order they are shown. */
 object Registry {
     val styles: List<Style> = listOf(
         Characters, AsciiStudio, Keycap, Block, Dots, Mixed, Braille, Cross, Diamond, Lines, Diagonal,
+        PixelArt, Mosaic, Lego, Voxel, HexMosaic, LedMatrix, Disco, Honeycomb,
     )
 }

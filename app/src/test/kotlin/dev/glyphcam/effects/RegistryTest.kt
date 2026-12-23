@@ -4,13 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class RegistryTest {
-    @Test fun holdsExactlyTheElevenStyles() = assertEquals(
+    @Test fun holdsExactlyTheseStyles() = assertEquals(
         setOf(
             "characters", "asciiStudio", "keycap", "block-chars", "dots", "mixed", "braille",
             "cross", "diamond", "lines", "diagonal",
+            "pixel", "mosaic", "lego", "3d", "hexmosaic", "ledmatrix", "disco", "hexhalftone",
         ),
         Registry.styles.map { it.descriptor.id }.toSet(),
     )
 
-    @Test fun idsAreUnique() = assertEquals(11, Registry.styles.size)
+    @Test fun idsAreUnique() = assertEquals(19, Registry.styles.size)
 }

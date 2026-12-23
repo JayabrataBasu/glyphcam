@@ -83,6 +83,8 @@ class AppTourTest {
             screenshot("2-editor")
             app.vm { it.chooseStyle("keycap"); it.edit("accentOn", true); it.commit() }
             screenshot("3-keycap")
+            app.vm { it.chooseStyle("ledmatrix"); it.edit("size", 24); it.commit() }
+            screenshot("4-led")
             app.vm { it.chooseStyle("characters"); it.edit("size", 22); it.commit() }
             app.recreate()
             app.waitFor("the preview after a restart") { it.preview != null && it.screen == Screen.EDIT }

@@ -40,9 +40,9 @@ fun whitePoint(lum: FloatArray): Float {
     return 1f
 }
 
-fun tone(grid: CellGrid, values: Values): CellTones {
+/** Cells darker than [hide] are left out. */
+fun tone(grid: CellGrid, values: Values, hide: Float = values.int("hideShadows") / 100f): CellTones {
     val white = whitePoint(grid.lum)
-    val hide = values.int("hideShadows") / 100f
     val coverage = values.int("coverage") / 100f
     val invert = values.bool("invert")
     val adjust = colorCurve(values.int("brightness"), values.int("contrast"))

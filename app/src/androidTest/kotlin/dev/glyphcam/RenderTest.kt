@@ -17,6 +17,11 @@ import dev.glyphcam.effects.character.Dots
 import dev.glyphcam.effects.character.Keycap
 import dev.glyphcam.effects.character.Lines
 import dev.glyphcam.effects.character.Mixed
+import dev.glyphcam.effects.tiles.HexMosaic
+import dev.glyphcam.effects.tiles.Honeycomb
+import dev.glyphcam.effects.tiles.LedMatrix
+import dev.glyphcam.effects.tiles.PixelArt
+import dev.glyphcam.effects.tiles.Voxel
 import dev.glyphcam.render.Renderer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -144,6 +149,34 @@ class RenderTest {
         val all = arrayOf<Pair<String, Any>>("size" to 80, "grid" to false) + changes
         val p = pixels(renderer.render(flat(Color.WHITE), Keycap, values(Keycap, *all), 1080, 1080, 1))
         return p.count { it != 0xFF0A1012.toInt() } / p.size.toFloat()
+    }
+
+    private fun tile(style: Style, photo: Int, vararg c: Pair<String, Any>) =
+        pixels(renderer.render(flat(photo), style, values(style, *c), 700, 500, 1))
+
+    @Test fun touchingTilesLeaveNoSeams() {
+        for (style in listOf(PixelArt, HexMosaic)) assertEquals(style.descriptor.id, setOf(Color.WHITE), tile(style, Color.WHITE).toSet())
+        for (orientation in listOf("Pointy", "Flat"))
+            assertEquals(setOf(Color.WHITE), tile(HexMosaic, Color.WHITE, "orientation" to orientation, "size" to 43).toSet())
+        // Every pixel belongs to a face; the darkest face is 0.55 of white.
+        assertTrue(tile(Voxel, Color.WHITE, "size" to 43).all { Color.green(it) >= 138 })
+    }
+
+    @Test fun brightAmberLampsStayAmber() {
+        val brightest = tile(LedMatrix, Color.WHITE, "size" to 40, "glow" to 100).maxOf { Color.green(it) }
+        assertTrue("green $brightest", brightest < 215) // amber has 176; yellow has 255
+    }
+
+    @Test fun honeycombIsAllInkOnBlackAndAllPaperOnWhite() {
+        assertEquals(setOf(0xFF1B1A17.toInt()), tile(Honeycomb, Color.BLACK, "size" to 40).toSet())
+        assertEquals(setOf(0xFFF4EDDC.toInt()), tile(Honeycomb, Color.WHITE, "size" to 40).toSet())
+    }
+
+    @Test fun ledsAreFaintWhenUnlitAndGlowWhenLit() {
+        val unlit = tile(LedMatrix, Color.BLACK, "size" to 40)
+        assertTrue(unlit.maxOf { Color.red(it) } in 10..40)
+        val lit = { glow: Int -> tile(LedMatrix, Color.WHITE, "size" to 40, "glow" to glow).sumOf { Color.red(it).toLong() } }
+        assertTrue(lit(100) > lit(0) * 1.05)
     }
 
     @Test fun keyGapShrinksTheKeys() {

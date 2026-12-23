@@ -1,7 +1,9 @@
 package dev.glyphcam.effects
 
 import dev.glyphcam.cells.CellGrid
+import dev.glyphcam.cells.Layout
 import dev.glyphcam.cells.Marks
+import dev.glyphcam.cells.RectLayout
 
 /** A character style: its settings, and how it turns cells into marks. */
 interface Style {
@@ -12,6 +14,8 @@ interface Style {
 
     /** The same, for a style whose settings change it. */
     fun aspect(values: Values): Float = cellAspect
+
+    fun layout(values: Values): Layout = RectLayout(aspect(values))
 
     /** Brightness samples per cell across and down; [plan] gets a grid this many times finer than its marks. */
     val samplesX: Int get() = 1

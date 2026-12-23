@@ -17,29 +17,32 @@ val BLENDS = listOf("Normal", "Overlay", "Color Dodge", "Screen", "Lighter")
 /** Blending needs a photo to blend with: on black it would change nothing, or make the marks vanish. */
 fun photoBehind(values: Values): Boolean = values.string("backdrop") == BLURRED || values.string("backdrop") == ORIGINAL
 
-/** The settings every character style has. [marks] are the style's own, shown right after the size. */
+/** The settings every character and tile style has. [marks] are the style's own, shown right after the size. */
 fun cellSettings(
     sizeLabel: String = "Font Size",
     marks: List<Setting> = emptyList(),
     randomize: Boolean = true,
-    hideShadows: Int = 42,
+    hideShadows: Int? = 42,
     softness: Int = 0,
     backdropOpacity: Int = 100,
     size: Int = 11,
     backdrop: String = BLACK,
+    sizes: IntRange = 3..80,
+    blend: String = "Normal",
+    group: String = "Characters",
 ): List<Setting> = buildList {
     add(Choice("backdrop", "Mode", "Backdrop", listOf(BLURRED, BLACK, ORIGINAL, NO_BACKDROP), backdrop))
     add(Slider("softness", "Softness", "Backdrop", 0, 60, softness) { it.string("backdrop") == BLURRED })
     add(Slider("backdropOpacity", "Opacity", "Backdrop", 0, 100, backdropOpacity, ::photoBehind))
-    add(Slider("size", sizeLabel, "Characters", 3, 80, size))
+    add(Slider("size", sizeLabel, group, sizes.first, sizes.last, size))
     addAll(marks)
-    add(Choice("blend", "Blend Mode", "Characters", BLENDS, "Normal", visibleWhen = ::photoBehind))
-    add(Slider("opacity", "Opacity", "Characters", 0, 100, 100))
-    add(Toggle("invert", "Invert Mapping", "Characters", false))
-    add(Toggle("dotGrid", "Dot Grid Overlay", "Characters", false))
+    add(Choice("blend", "Blend Mode", group, BLENDS, blend, visibleWhen = ::photoBehind))
+    add(Slider("opacity", "Opacity", group, 0, 100, 100))
+    add(Toggle("invert", "Invert Mapping", group, false))
+    add(Toggle("dotGrid", "Dot Grid Overlay", group, false))
     if (randomize) add(Toggle("randomize", "Randomize", "Characters", false))
     add(Slider("coverage", "Coverage", "Intensity", 0, 100, 100))
-    add(Slider("hideShadows", "Hide shadows", "Intensity", 0, 60, hideShadows))
+    if (hideShadows != null) add(Slider("hideShadows", "Hide shadows", "Intensity", 0, 60, hideShadows))
     add(Slider("brightness", "Brightness", "Intensity", -100, 100, 0))
     add(Slider("contrast", "Contrast", "Intensity", -100, 100, 70))
 }

@@ -39,3 +39,36 @@ Median preview time in ms, 5 to 10 runs.
 
 Export with Characters: 1x 44.7 ms, 4x 556.7 ms, drawing only. Only the two bold cells miss the 50 ms goal.
 Braille measures eight points per cell, so its smallest size is the slowest.
+
+## Milestone 2: tile styles (2026-12-23, on the phone)
+
+Median and worst time to redraw the preview, 1440 px.
+
+```
+pixel contrast slider              median   45.1 ms  worst   66.5 ms  memory  236 MB
+pixel size slider                  median   39.0 ms  worst   53.9 ms  memory  238 MB
+pixel smallest size                median   79.2 ms  worst  143.9 ms  memory  232 MB
+mosaic contrast slider             median   38.4 ms  worst   46.8 ms  memory  235 MB
+mosaic size slider                 median   50.7 ms  worst   86.7 ms  memory  238 MB
+mosaic smallest size               median   68.1 ms  worst   97.3 ms  memory  231 MB
+lego contrast slider               median   52.4 ms  worst   95.8 ms  memory  235 MB
+lego size slider                   median   54.3 ms  worst   93.3 ms  memory  238 MB
+lego smallest size                 median   68.9 ms  worst   92.0 ms  memory  248 MB
+3d contrast slider                 median   55.8 ms  worst   77.0 ms  memory  252 MB
+3d size slider                     median   84.8 ms  worst  177.1 ms  memory  225 MB
+3d smallest size                   median  110.1 ms  worst  124.5 ms  memory  246 MB
+hexmosaic contrast slider          median   75.4 ms  worst  101.4 ms  memory  223 MB
+hexmosaic size slider              median   70.3 ms  worst   89.7 ms  memory  230 MB
+hexmosaic smallest size            median  118.3 ms  worst  122.8 ms  memory  243 MB
+ledmatrix contrast slider          median   58.3 ms  worst   71.2 ms  memory  248 MB
+ledmatrix size slider              median   61.1 ms  worst   68.7 ms  memory  250 MB
+ledmatrix smallest size            median   74.8 ms  worst   81.3 ms  memory  231 MB
+disco contrast slider              median   51.1 ms  worst   62.6 ms  memory  235 MB
+disco size slider                  median   39.4 ms  worst   44.3 ms  memory  238 MB
+disco smallest size                median  100.7 ms  worst  104.2 ms  memory  235 MB
+hexhalftone contrast slider        median   79.0 ms  worst   84.6 ms  memory  242 MB
+hexhalftone size slider            median   82.8 ms  worst  111.4 ms  memory  247 MB
+hexhalftone smallest size          median  186.3 ms  worst  209.3 ms  memory  251 MB
+export 1x                          median   56.5 ms  worst   65.5 ms  memory  263 MB
+export 4x                          median  899.3 ms  worst  995.4 ms  memory  530 MB
+```

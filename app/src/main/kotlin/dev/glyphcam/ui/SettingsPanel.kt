@@ -55,8 +55,9 @@ import dev.glyphcam.effects.Slider as SliderSetting
 @Composable
 fun SettingsPanel(effect: EffectDescriptor, values: Values, onChange: (String, Any) -> Unit, onDone: () -> Unit) {
     val groups = effect.settings.map { it.group }.distinct()
-    var chosen by remember { mutableStateOf("Characters") }
-    val group = chosen.takeIf { it in groups } ?: groups.first()
+    var chosen by remember { mutableStateOf<String?>(null) }
+    // Opens on the style's own settings, which come right after the backdrop.
+    val group = chosen?.takeIf { it in groups } ?: groups.getOrElse(1) { groups.first() }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Panel)) {
         Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp, 12.dp, 0.dp)) {
             for (name in groups) Column(

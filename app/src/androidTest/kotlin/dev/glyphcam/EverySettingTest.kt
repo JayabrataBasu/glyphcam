@@ -35,10 +35,10 @@ class EverySettingTest {
         is ColorPick -> listOf(0xFF3366CC.toInt())
     }
 
-    /** Defaults, with at most two choices or switches changed so that [target] is shown. */
+    /** Defaults, with at most two other settings changed so that [target] is shown. */
     private fun Style.showing(target: Setting): Values {
         val start = descriptor.defaults()
-        val switches = descriptor.settings.filter { it is Choice || it is Toggle }
+        val switches = descriptor.settings.filter { it is Choice || it is Toggle || it is Slider }
         val once = listOf(start) + switches.flatMap { s -> others(s).map { start.with(s.id, it) } }
         return once.firstOrNull(target.visibleWhen) ?: once.flatMap { v -> switches.flatMap { s -> others(s).map { v.with(s.id, it) } } }
             .first(target.visibleWhen)
@@ -49,6 +49,8 @@ class EverySettingTest {
         for (style in Registry.styles) for (setting in style.descriptor.settings) {
             // With no softness the blurred photo is the original photo, as on the site; blur it to tell them apart.
             val base = style.showing(setting).let { if (setting.id == "backdrop") it.with("softness", 30) else it }
+                // Solid tiles hide what is behind them.
+                .let { if (setting.group == "Backdrop" && style.descriptor.settings.any { it.group == "Tiles" }) it.with("opacity", 50) else it }
             val before = style.draw(base)
             for (value in others(setting)) {
                 if (style.draw(base.choose(setting.id, value)).sameAs(before)) dead += "${style.descriptor.id}.${setting.id}=$value"
