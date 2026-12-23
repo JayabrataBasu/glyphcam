@@ -5,7 +5,7 @@ import dev.glyphcam.cells.Marks
 import dev.glyphcam.cells.Shape
 import dev.glyphcam.effects.Values
 import java.nio.ByteBuffer
-import kotlin.math.roundToInt
+import java.nio.ByteOrder
 
 /** Draws a plan of marks over a backdrop. [load] once per picture, then [draw] the whole or each tile. */
 class MarkRenderer(private val program: Program) {
@@ -15,20 +15,31 @@ class MarkRenderer(private val program: Program) {
 
     fun load(marks: Marks, backdrop: BackdropImage, values: Values, outW: Int, outH: Int) {
         val used = HashSet<Int>()
-        for (i in marks.shape.indices) if (marks.shape[i] == Shape.GLYPH) used += marks.glyph[i]
+        var last = -1
+        for (i in marks.shape.indices) if (marks.shape[i] == Shape.GLYPH && marks.glyph[i] != last) {
+            last = marks.glyph[i]
+            used += last
+        }
         val layers = atlas.prepare(used, outW.toFloat() / marks.cols, outH.toFloat() / marks.rows)
 
-        val infoBytes = ByteBuffer.allocateDirect(marks.shape.size * 4)
-        val colorBytes = ByteBuffer.allocateDirect(marks.shape.size * 4)
-        for (i in marks.shape.indices) {
-            infoBytes.put(marks.shape[i].ordinal.toByte())
-            infoBytes.put((marks.scale[i].coerceIn(0f, 1f) * 255).roundToInt().toByte())
-            infoBytes.put((layers[marks.glyph[i]] ?: 0).toByte())
-            infoBytes.put(0)
-            colorBytes.putRgb(marks.color[i])
+        // Packed into whole numbers and copied in one go: a small cell size means hundreds of thousands of cells.
+        val infoWords = IntArray(marks.shape.size)
+        val colorWords = IntArray(marks.shape.size)
+        last = -1
+        var layer = 0
+        for (i in infoWords.indices) {
+            val shape = marks.shape[i]
+            if (shape == Shape.NONE) continue
+            if (shape == Shape.GLYPH && marks.glyph[i] != last) {
+                last = marks.glyph[i]
+                layer = layers.getValue(last)
+            }
+            infoWords[i] = rgba(shape.ordinal, (marks.scale[i].coerceIn(0f, 1f) * 255 + 0.5f).toInt(), layer, 0)
+            val c = marks.color[i]
+            colorWords[i] = rgba(c shr 16 and 0xFF, c shr 8 and 0xFF, c and 0xFF, 0xFF)
         }
-        infoBytes.rewind()
-        colorBytes.rewind()
+        val infoBytes = bufferOf(infoWords)
+        val colorBytes = bufferOf(colorWords)
         glBindTexture(GL_TEXTURE_2D, info)
         glTexImage2D(
             GL_TEXTURE_2D, 0, GL_RGBA8UI, marks.cols, marks.rows, 0, GL_RGBA_INTEGER, GL_UNSIGNED_BYTE, infoBytes,
@@ -65,9 +76,8 @@ class MarkRenderer(private val program: Program) {
     }
 }
 
-private fun ByteBuffer.putRgb(argb: Int) {
-    put((argb shr 16).toByte())
-    put((argb shr 8).toByte())
-    put(argb.toByte())
-    put(-1)
-}
+/** Four bytes in the order OpenGL reads them; the phone is little-endian. */
+private fun rgba(r: Int, g: Int, b: Int, a: Int) = r or (g shl 8) or (b shl 16) or (a shl 24)
+
+private fun bufferOf(words: IntArray): ByteBuffer =
+    ByteBuffer.allocateDirect(words.size * 4).order(ByteOrder.LITTLE_ENDIAN).apply { asIntBuffer().put(words) }
