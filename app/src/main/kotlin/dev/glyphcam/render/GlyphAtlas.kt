@@ -65,6 +65,7 @@ private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
     textAlign = Paint.Align.CENTER
 }
 private val fill = Paint().apply { color = Color.WHITE }
+private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
 
 /** Draws one character in white on black, centred and no larger than the tile. */
 private fun drawGlyph(tile: Bitmap, codePoint: Int) {
@@ -72,7 +73,7 @@ private fun drawGlyph(tile: Bitmap, codePoint: Int) {
     canvas.drawColor(Color.BLACK)
     val w = tile.width.toFloat()
     val h = tile.height.toFloat()
-    if (drawBlock(canvas, codePoint, w, h)) return
+    if (drawBlock(canvas, codePoint, w, h) || drawBraille(canvas, codePoint, w, h)) return
     val text = String(Character.toChars(codePoint))
     textPaint.textSize = h
     val textWidth = textPaint.measureText(text)
@@ -113,5 +114,15 @@ private fun drawBlock(canvas: Canvas, codePoint: Int, w: Float, h: Float): Boole
         0x259F -> quarters(false, true, true, true)
         else -> return false
     }
+    return true
+}
+
+/** Braille dots evenly spread over the cell, so they also line up between cells. */
+private fun drawBraille(canvas: Canvas, codePoint: Int, w: Float, h: Float): Boolean {
+    if (codePoint !in 0x2800..0x28FF) return false
+    val bits = intArrayOf(0x01, 0x08, 0x02, 0x10, 0x04, 0x20, 0x40, 0x80)
+    val radius = 0.8f * minOf(w / 4, h / 8)
+    for (i in 0 until 8) if (codePoint and bits[i] != 0)
+        canvas.drawCircle(w * (0.25f + 0.5f * (i % 2)), h * (0.125f + 0.25f * (i / 2)), radius, dot)
     return true
 }

@@ -6,7 +6,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.character.Block
+import dev.glyphcam.effects.character.Braille
 import dev.glyphcam.effects.character.Characters
+import dev.glyphcam.effects.character.Cross
+import dev.glyphcam.effects.character.Diagonal
+import dev.glyphcam.effects.character.Diamond
+import dev.glyphcam.effects.character.Dots
+import dev.glyphcam.effects.character.Lines
+import dev.glyphcam.effects.character.Mixed
 import dev.glyphcam.render.Renderer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -99,5 +107,28 @@ class RenderTest {
         render(flat(Color.WHITE, 1, 1))
         render(flat(Color.WHITE, 4000, 50))
         render(flat(Color.WHITE, 50, 4000))
+    }
+
+    /** Share of the picture covered by one style's marks on a flat white photo. */
+    private fun coverage(style: Style, vararg changes: Pair<String, Any>): Float {
+        val out = renderer.render(
+            flat(Color.WHITE), style, values(style, "backdrop" to "Solid Black", "size" to 80, *changes), 1080, 1080, 1,
+        )
+        return pixels(out).sumOf { Color.green(it) } / (255f * 1080 * 1080)
+    }
+
+    @Test fun shapesCoverWhatTheirGeometrySays() {
+        assertEquals(1f, coverage(Block), 0f)
+        assertEquals(0.785f, coverage(Dots), 0.01f)      // a circle in a square: pi / 4
+        assertEquals(0.5f, coverage(Diamond), 0.01f)     // half the square
+        assertEquals(0.51f, coverage(Cross), 0.01f)      // two bars, 0.3 of the cell wide: 2 * 0.3 - 0.09
+        assertEquals(1f, coverage(Lines), 0f)
+        assertEquals(1f, coverage(Mixed), 0f)
+        assertEquals(0.75f, coverage(Diagonal), 0.01f)   // a band whose edges cut off two half-size corners
+    }
+
+    @Test fun brailleRendersItsDots() {
+        val full = coverage(Braille)
+        assertTrue("$full", full in 0.3f..0.7f)
     }
 }

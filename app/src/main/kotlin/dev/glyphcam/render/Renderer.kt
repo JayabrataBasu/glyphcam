@@ -48,7 +48,7 @@ class Renderer(private val assets: AssetManager) {
         val tools = tools ?: makeTools().also { tools = it }
         val loaded = load(photo)
         val (cols, rows) = gridSize(outW, outH, values.int("size"), style.cellAspect)
-        val marks = style.plan(loaded.cells(cols, rows), values, seed)
+        val marks = style.plan(loaded.cells(cols * style.samplesX, rows * style.samplesY), values, seed)
         val backdrop = tools.backdrop.prepare(loaded.texture, values, outW)
         tools.marks.load(marks, backdrop, values, outW, outH)
         val limit = minOf(maxTile, tools.largestTexture)
