@@ -14,6 +14,9 @@ const val NO_BACKDROP = "None (Transparent)"
 
 val BLENDS = listOf("Normal", "Overlay", "Color Dodge", "Screen", "Lighter")
 
+/** Blending needs a photo to blend with: on black it would change nothing, or make the marks vanish. */
+fun photoBehind(values: Values): Boolean = values.string("backdrop") == BLURRED || values.string("backdrop") == ORIGINAL
+
 /** The settings every character style has. [marks] are the style's own, shown right after the size. */
 fun cellSettings(
     sizeLabel: String = "Font Size",
@@ -23,16 +26,14 @@ fun cellSettings(
     softness: Int = 0,
     backdropOpacity: Int = 100,
     size: Int = 11,
-    backdrop: String = BLURRED,
+    backdrop: String = BLACK,
 ): List<Setting> = buildList {
     add(Choice("backdrop", "Mode", "Backdrop", listOf(BLURRED, BLACK, ORIGINAL, NO_BACKDROP), backdrop))
     add(Slider("softness", "Softness", "Backdrop", 0, 60, softness) { it.string("backdrop") == BLURRED })
-    add(Slider("backdropOpacity", "Opacity", "Backdrop", 0, 100, backdropOpacity) {
-        it.string("backdrop") == BLURRED || it.string("backdrop") == ORIGINAL
-    })
+    add(Slider("backdropOpacity", "Opacity", "Backdrop", 0, 100, backdropOpacity, ::photoBehind))
     add(Slider("size", sizeLabel, "Characters", 3, 80, size))
     addAll(marks)
-    add(Choice("blend", "Blend Mode", "Characters", BLENDS, "Normal"))
+    add(Choice("blend", "Blend Mode", "Characters", BLENDS, "Normal", visibleWhen = ::photoBehind))
     add(Slider("opacity", "Opacity", "Characters", 0, 100, 100))
     add(Toggle("invert", "Invert Mapping", "Characters", false))
     add(Toggle("dotGrid", "Dot Grid Overlay", "Characters", false))

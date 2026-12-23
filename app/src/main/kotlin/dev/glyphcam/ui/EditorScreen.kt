@@ -5,19 +5,21 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -43,20 +45,24 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
     if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, onClose = { saving = false; vm.exportSeen() })
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = vm::back) { Text("Back") }
-            TextButton(onClick = vm::undo, enabled = vm.canUndo) { Text("Undo") }
-            TextButton(onClick = vm::redo, enabled = vm.canRedo) { Text("Redo") }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconAction(Icons.Back, "Back", onClick = vm::back)
+            Spacer(Modifier.weight(1f))
+            IconAction(Icons.Undo, "Undo", vm.canUndo, vm::undo)
+            IconAction(Icons.Redo, "Redo", vm.canRedo, vm::redo)
             Box(
-                Modifier.align(Alignment.CenterVertically).padding(12.dp).pointerInput(Unit) {
+                Modifier.size(48.dp).pointerInput(Unit) {
                     detectTapGestures(onPress = {
                         comparing = true
                         tryAwaitRelease()
                         comparing = false
                     })
                 },
-            ) { Text("Compare", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
-            TextButton(onClick = { saving = true }) { Text("Save") }
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Compare, "Hold to see the original", Modifier.size(24.dp), tint = if (comparing) Amber else Paper) }
+            Spacer(Modifier.weight(1f))
+            Pill("Save", selected = true, onClick = { saving = true })
+            Spacer(Modifier.width(8.dp))
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val shown = if (comparing) cropped else vm.preview
@@ -74,8 +80,8 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
                 color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
             )
         }
+        StyleStrip(vm.state.styleId, vm.thumbnails, vm::chooseStyle)
         SettingsPanel(styleOf(vm.state.styleId).descriptor, vm.state.values, onChange = vm::edit, onDone = vm::commit)
-        StyleStrip(vm.state.styleId, vm::chooseStyle)
     }
 }
 

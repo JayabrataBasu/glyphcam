@@ -9,6 +9,7 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/icon"
         android:label="glyphcam"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity

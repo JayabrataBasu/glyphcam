@@ -26,7 +26,9 @@ import dev.glyphcam.render.Renderer
 import dev.glyphcam.render.fitWithin
 import java.io.File
 import java.io.IOException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -40,6 +42,11 @@ private fun firstState() = Registry.styles.first().descriptor.let { EditorState(
 
 /** Draws a picture of the given size. Replaced in tests. */
 typealias Draw = (photo: Bitmap, state: EditorState, width: Int, height: Int) -> Bitmap
+
+private const val THUMBNAIL_EDGE = 320
+
+/** Larger marks than usual, or they would be lost in so small a picture. */
+private const val THUMBNAIL_SIZE = 44
 
 private const val PHOTO = "photo"
 private const val CROP = "crop"
@@ -75,6 +82,11 @@ class EditorViewModel @JvmOverloads constructor(
     var canRedo by mutableStateOf(false)
         private set
 
+    /** A small picture of the photo in each style, by style id. */
+    var thumbnails by mutableStateOf<Map<String, Bitmap>>(emptyMap())
+        private set
+    private var thumbnailJob: Job? = null
+    private var thumbnailsOf: Bitmap? = null
     var exportState by mutableStateOf<ExportState>(ExportState.Idle)
         private set
 
@@ -174,6 +186,9 @@ class EditorViewModel @JvmOverloads constructor(
                 message = null
                 screen = Screen.EDIT
                 requests.value = Request(result, state)
+                thumbnailJob?.cancel()
+                thumbnails = emptyMap()
+                thumbnailsOf = null
             } catch (e: OutOfMemoryError) {
                 message = "Not enough memory to crop this photo"
             }
@@ -231,6 +246,28 @@ class EditorViewModel @JvmOverloads constructor(
         cropped?.let { requests.value = Request(it, next) }
     }
 
+    /** One style at a time, after the preview; a style that fails simply has no picture. */
+    private fun makeThumbnails(picture: Bitmap) {
+        thumbnailsOf = picture
+        val (w, h) = fitWithin(picture.width, picture.height, THUMBNAIL_EDGE)
+        thumbnailJob = viewModelScope.launch {
+            for (style in Registry.styles) {
+                val id = style.descriptor.id
+                val look = EditorState(id, style.descriptor.defaults().with("size", THUMBNAIL_SIZE), 1)
+                try {
+                    val small = withContext(Dispatchers.Default) { draw(picture, look, w, h) }
+                    thumbnails = thumbnails + (id to small)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: RuntimeException) {
+                    continue
+                } catch (e: OutOfMemoryError) {
+                    return@launch
+                }
+            }
+        }
+    }
+
     private suspend fun renderPreview(request: Request) {
         val (w, h) = fitWithin(request.photo.width, request.photo.height, PREVIEW_EDGE)
         try {
@@ -238,6 +275,7 @@ class EditorViewModel @JvmOverloads constructor(
             if (request.photo === cropped) {
                 preview = drawn
                 message = null
+                if (thumbnailsOf !== request.photo) makeThumbnails(request.photo)
             }
         } catch (e: OutOfMemoryError) {
             message = "Not enough memory to draw the preview"

@@ -36,6 +36,7 @@ object AsciiStudio : Style {
                 ),
             softness = 30,
             backdropOpacity = 35,
+            backdrop = BLURRED,
         ),
     )
 

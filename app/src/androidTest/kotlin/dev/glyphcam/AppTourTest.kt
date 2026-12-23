@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.glyphcam.effects.Registry
 import dev.glyphcam.photo.CropBox
 import dev.glyphcam.ui.EditorViewModel
 import dev.glyphcam.ui.Screen
@@ -71,13 +72,18 @@ class AppTourTest {
         val file = File(context.cacheDir, "tour.png")
         file.outputStream().use { testScene().compress(Bitmap.CompressFormat.PNG, 100, it) }
         ActivityScenario.launch(MainActivity::class.java).use { app ->
+            screenshot("0-start")
             app.vm { it.open(Uri.fromFile(file)) }
             app.waitFor("the crop screen") { it.screen == Screen.CROP }
             screenshot("1-crop")
             app.vm { it.crop(CropBox(0, 0, 1200, 1500, 0)) }
             app.waitFor("a preview") { it.preview != null }
             app.vm { it.edit("backdrop", "Solid Black"); it.edit("size", 22); it.commit() }
+            app.waitFor("a thumbnail of every style") { it.thumbnails.size == Registry.styles.size }
             screenshot("2-editor")
+            app.vm { it.chooseStyle("keycap"); it.edit("accentOn", true); it.commit() }
+            screenshot("3-keycap")
+            app.vm { it.chooseStyle("characters"); it.edit("size", 22); it.commit() }
             app.recreate()
             app.waitFor("the preview after a restart") { it.preview != null && it.screen == Screen.EDIT }
             assertEquals(22, app.vm { it.state.values.int("size") })

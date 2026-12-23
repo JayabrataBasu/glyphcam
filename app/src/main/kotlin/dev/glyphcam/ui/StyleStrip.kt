@@ -1,28 +1,66 @@
 package dev.glyphcam.ui
 
-import androidx.compose.foundation.horizontalScroll
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.glyphcam.effects.Registry
 
+/** Every style as a small picture of the user's own photo. */
 @Composable
-fun StyleStrip(selected: String, onSelect: (String) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+fun StyleStrip(selected: String, thumbnails: Map<String, Bitmap>, onSelect: (String) -> Unit) {
+    val start = remember { Registry.styles.indexOfFirst { it.descriptor.id == selected }.coerceAtLeast(0) }
+    LazyRow(
+        Modifier.fillMaxWidth(), rememberLazyListState(start),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        for (style in Registry.styles) FilterChip(
-            style.descriptor.id == selected,
-            onClick = { onSelect(style.descriptor.id) },
-            label = { Text(style.descriptor.name) },
-        )
+        items(Registry.styles, key = { it.descriptor.id }) { style ->
+            val id = style.descriptor.id
+            val shape = RoundedCornerShape(14.dp)
+            val chosen = id == selected
+            Column(
+                Modifier.width(68.dp).clip(shape).clickable(role = Role.Tab) { onSelect(id) }.semantics { this.selected = chosen },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.size(68.dp).clip(shape).background(Raised).then(if (chosen) Modifier.border(2.dp, Amber, shape) else Modifier)) {
+                    thumbnails[id]?.let {
+                        Image(remember(it) { it.asImageBitmap() }, null, Modifier.fillMaxSize().padding(if (chosen) 2.dp else 0.dp).clip(shape), contentScale = ContentScale.Crop)
+                    }
+                }
+                Text(
+                    style.descriptor.name, Modifier.padding(top = 5.dp), color = if (chosen) Amber else Muted,
+                    style = Mono.copy(fontSize = 10.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }

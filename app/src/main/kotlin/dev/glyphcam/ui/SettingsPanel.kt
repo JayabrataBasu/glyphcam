@@ -15,16 +15,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,18 +36,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.glyphcam.effects.Choice
 import dev.glyphcam.effects.ColorPick
 import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.TextInput
 import dev.glyphcam.effects.Toggle
 import dev.glyphcam.effects.Values
-import kotlin.math.roundToInt
 import dev.glyphcam.effects.Slider as SliderSetting
 
 /** Controls for any effect, built from its descriptor: one tab per group of settings. */
@@ -58,13 +57,20 @@ fun SettingsPanel(effect: EffectDescriptor, values: Values, onChange: (String, A
     val groups = effect.settings.map { it.group }.distinct()
     var chosen by remember { mutableStateOf("Characters") }
     val group = chosen.takeIf { it in groups } ?: groups.first()
-    Column(Modifier.fillMaxWidth()) {
-        PrimaryTabRow(groups.indexOf(group)) {
-            for (name in groups) Tab(name == group, onClick = { chosen = name }, text = { Text(name) })
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Panel)) {
+        Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp, 12.dp, 0.dp)) {
+            for (name in groups) Column(
+                Modifier.weight(1f).clip(CircleShape).clickable(role = Role.Tab) { chosen = name }
+                    .semantics { selected = name == group }.padding(vertical = 10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(name, color = if (name == group) Paper else Muted, style = MaterialTheme.typography.labelLarge)
+                Box(Modifier.padding(top = 5.dp).size(4.dp).background(if (name == group) Amber else Panel, CircleShape))
+            }
         }
         key(effect.id, group) {
             Column(
-                Modifier.fillMaxWidth().height(220.dp).verticalScroll(rememberScrollState()).padding(16.dp, 8.dp),
+                Modifier.fillMaxWidth().height(208.dp).verticalScroll(rememberScrollState()).padding(20.dp, 4.dp, 20.dp, 12.dp),
             ) {
                 for (setting in effect.settings) if (setting.group == group && setting.visibleWhen(values)) key(setting.id) {
                     val change = { value: Any -> onChange(setting.id, value) }
@@ -85,24 +91,18 @@ fun SettingsPanel(effect: EffectDescriptor, values: Values, onChange: (String, A
 @Composable
 private fun SliderRow(setting: SliderSetting, value: Int, onChange: (Any) -> Unit, onDone: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(setting.label, Modifier.width(104.dp), style = MaterialTheme.typography.bodyMedium)
-        Slider(
-            value.toFloat(),
-            onValueChange = { if (it.roundToInt() != value) onChange(it.roundToInt()) },
-            Modifier.weight(1f),
-            valueRange = setting.min.toFloat()..setting.max.toFloat(),
-            onValueChangeFinished = onDone,
-        )
-        Text("$value", Modifier.width(44.dp), textAlign = TextAlign.End, style = MaterialTheme.typography.bodyMedium)
+        Text(setting.label, Modifier.width(104.dp), color = Muted, style = MaterialTheme.typography.bodyMedium)
+        ThinSlider(setting.label, value, setting.min, setting.max, { if (it != value) onChange(it) }, onDone, Modifier.weight(1f))
+        Text("$value", Modifier.width(40.dp), textAlign = TextAlign.End, style = Mono)
     }
 }
 
 @Composable
 private fun ChoiceRow(setting: Choice, value: String, onChange: (Any) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(setting.label, Modifier.width(104.dp), style = MaterialTheme.typography.bodyMedium)
+    Row(Modifier.padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(setting.label, Modifier.width(104.dp), color = Muted, style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (option in setting.options) FilterChip(option == value, onClick = { onChange(option) }, label = { Text(option) })
+            for (option in setting.options) Pill(option, option == value, onClick = { onChange(option) })
         }
     }
 }
@@ -110,8 +110,11 @@ private fun ChoiceRow(setting: Choice, value: String, onChange: (Any) -> Unit) {
 @Composable
 private fun ToggleRow(setting: Toggle, value: Boolean, onChange: (Any) -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        Text(setting.label, style = MaterialTheme.typography.bodyMedium)
-        Switch(value, onChange)
+        Text(setting.label, color = Muted, style = MaterialTheme.typography.bodyMedium)
+        Switch(
+            value, onChange,
+            colors = SwitchDefaults.colors(uncheckedTrackColor = Raised, uncheckedBorderColor = Line, uncheckedThumbColor = Muted),
+        )
     }
 }
 
@@ -123,7 +126,8 @@ private fun TextRow(setting: TextInput, value: String, onChange: (Any) -> Unit, 
         Modifier.fillMaxWidth().onFocusChanged { if (!it.isFocused) onDone() },
         label = { Text(setting.label) },
         singleLine = true,
-        textStyle = TextStyle(fontFamily = FontFamily.Monospace),
+        textStyle = Mono.copy(fontSize = 15.sp),
+        shape = RoundedCornerShape(14.dp),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
     )
@@ -137,7 +141,7 @@ private val SWATCHES = listOf(
 @Composable
 private fun ColorRow(setting: ColorPick, value: Int, onChange: (Any) -> Unit) {
     Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(setting.label, Modifier.width(104.dp), style = MaterialTheme.typography.bodyMedium)
+        Text(setting.label, Modifier.width(104.dp), color = Muted, style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             for (swatch in SWATCHES) Box(
                 Modifier.size(40.dp).clip(CircleShape).background(Color(swatch))

@@ -93,6 +93,11 @@ class RenderTest {
         assertEquals(results.toString(), 5, results.toSet().size)
     }
 
+    @Test fun aHiddenBlendModeIsIgnored() {
+        val dodge = render(flat(Color.WHITE), "backdrop" to "Solid Black", "blend" to "Color Dodge")
+        assertTrue(dodge.sameAs(render(flat(Color.WHITE), "backdrop" to "Solid Black")))
+    }
+
     @Test fun dotGridAddsMarks() {
         val plain = render(flat(Color.WHITE), "backdrop" to "Solid Black", "opacity" to 0)
         val dots = render(flat(Color.WHITE), "backdrop" to "Solid Black", "opacity" to 0, "dotGrid" to true)

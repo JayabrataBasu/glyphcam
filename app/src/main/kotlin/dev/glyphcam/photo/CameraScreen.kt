@@ -9,6 +9,8 @@ import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -16,9 +18,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -28,12 +29,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.glyphcam.ui.Amber
+import dev.glyphcam.ui.IconAction
+import dev.glyphcam.ui.Icons
+import dev.glyphcam.ui.Muted
+import dev.glyphcam.ui.Paper
+import dev.glyphcam.ui.Raised
 import java.io.File
 import java.util.concurrent.ExecutionException
 
@@ -102,13 +113,19 @@ fun CameraScreen(onPhoto: (Uri) -> Unit, onError: (String) -> Unit, onCancel: ()
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = onCancel) { Text("Cancel") }
-            Button(onClick = ::takePhoto, enabled = ready && !busy) { Text("Take photo") }
-            TextButton(onClick = {
+            IconAction(Icons.Back, "Cancel", onClick = onCancel)
+            val working = ready && !busy
+            Box(
+                Modifier.size(76.dp).border(3.dp, if (working) Paper else Muted, CircleShape).padding(7.dp).clip(CircleShape)
+                    .background(if (working) Amber else Raised)
+                    .clickable(working, onClickLabel = "Take photo", role = Role.Button, onClick = ::takePhoto)
+                    .semantics { contentDescription = "Take photo" },
+            )
+            IconAction(Icons.Flip, "Switch camera", working) {
                 val other = if (controller.cameraSelector == CameraSelector.DEFAULT_BACK_CAMERA)
                     CameraSelector.DEFAULT_FRONT_CAMERA else CameraSelector.DEFAULT_BACK_CAMERA
                 if (controller.hasCamera(other)) controller.cameraSelector = other
-            }, enabled = ready && !busy) { Text("Flip") }
+            }
         }
     }
 }

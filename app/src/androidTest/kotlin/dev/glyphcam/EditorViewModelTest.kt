@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.glyphcam.effects.Registry
 import dev.glyphcam.export.Format
 import dev.glyphcam.photo.CropBox
 import dev.glyphcam.photo.CropDraft
@@ -112,6 +113,16 @@ class EditorViewModelTest {
         val second = onMain { EditorViewModel(app, SavedStateHandle(saved.keys().associateWith { saved.get<Any?>(it) })) }
         waitFor("the crop screen again") { second.screen == Screen.CROP }
         assertEquals(turned, second.cropDraft)
+    }
+
+    @Test fun thumbnailsFollowThePhoto() {
+        val vm = onMain { EditorViewModel(app, SavedStateHandle()) }
+        openInEditor(vm)
+        waitFor("every thumbnail") { vm.thumbnails.size == Registry.styles.size }
+        val old = vm.thumbnails.getValue("dots")
+        onMain { vm.back(); vm.crop(CropBox(0, 0, 400, 300, 0)) }
+        waitFor("new thumbnails") { vm.thumbnails.size == Registry.styles.size && vm.thumbnails["dots"] !== old }
+        assertEquals(320 to 240, vm.thumbnails.getValue("dots").run { width to height })
     }
 
     @Test fun goingBackAndCroppingTheSameWayShowsAPreviewAgain() {

@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -49,20 +47,20 @@ fun ExportSheet(cropW: Int, cropH: Int, state: ExportState, onExport: (Int, Form
     var scale by rememberSaveable { mutableIntStateOf(1) }
     var format by rememberSaveable { mutableStateOf(Format.PNG) }
     val idle = state != ExportState.Working
-    ModalBottomSheet(onDismissRequest = onClose) {
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = Panel) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = 24.dp).navigationBarsPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             val (w, h) = exportSize(cropW, cropH, scale)
             Text("Save picture", style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (option in 1..4) FilterChip(option == scale, { scale = option }, { Text("${option}x") }, enabled = idle)
+                for (option in 1..4) Pill("${option}x", option == scale, { scale = option }, idle)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (option in Format.entries) FilterChip(option == format, { format = option }, { Text(option.name) }, enabled = idle)
+                for (option in Format.entries) Pill(option.name, option == format, { format = option }, idle)
             }
-            Text("$w × $h pixels", style = MaterialTheme.typography.bodyMedium)
+            Text("$w × $h pixels", color = Muted, style = Mono)
             when (state) {
                 ExportState.Working -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 ExportState.Saved -> Text("Saved to $FOLDER", color = MaterialTheme.colorScheme.primary)
@@ -74,7 +72,7 @@ fun ExportSheet(cropW: Int, cropH: Int, state: ExportState, onExport: (Int, Form
                 }
                 ExportState.Idle -> Unit
             }
-            Button(onClick = { onExport(scale, format) }, Modifier.fillMaxWidth(), enabled = idle) { Text("Save") }
+            BigButton("Save to gallery", Icons.Save, filled = true, Modifier.fillMaxWidth().padding(bottom = 8.dp), idle) { onExport(scale, format) }
         }
     }
 }

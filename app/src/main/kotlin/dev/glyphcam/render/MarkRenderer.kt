@@ -4,6 +4,7 @@ import android.opengl.GLES31.*
 import dev.glyphcam.cells.Marks
 import dev.glyphcam.cells.Shape
 import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.character.photoBehind
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -69,7 +70,7 @@ class MarkRenderer(private val program: Program) {
         program.set("uBackdropKind", backdrop.kind)
         program.set("uBackdropLod", backdrop.lod)
         program.set("uBackdropOpacity", values.int("backdropOpacity") / 100f)
-        program.set("uBlend", blendNumber(values.string("blend")))
+        program.set("uBlend", blendNumber(if (photoBehind(values)) values.string("blend") else "Normal"))
         program.set("uOpacity", values.int("opacity") / 100f)
         program.set("uDotGrid", if (values.bool("dotGrid")) 1 else 0)
         checkGl("load the marks")

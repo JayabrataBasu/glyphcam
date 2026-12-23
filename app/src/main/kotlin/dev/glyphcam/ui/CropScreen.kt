@@ -13,20 +13,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -125,16 +123,12 @@ fun CropScreen(photo: Bitmap, draft: CropDraft, onChange: (CropDraft) -> Unit, o
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            for (option in Ratio.entries) FilterChip(
-                selected = option == ratio,
-                onClick = { startOver(option, turns) },
-                label = { Text(option.label) },
-            )
+            for (option in Ratio.entries) Pill(option.label, option == ratio, onClick = { startOver(option, turns) })
         }
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-            TextButton(onClick = onCancel) { Text("Back") }
-            TextButton(onClick = { startOver(ratio, (turns + 1) % 4) }) { Text("Rotate") }
-            Button(onClick = { onDone(box) }) { Text("Next") }
+        Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            IconAction(Icons.Back, "Back", onClick = onCancel)
+            IconAction(Icons.Rotate, "Rotate", onClick = { startOver(ratio, (turns + 1) % 4) })
+            BigButton("Next", null, filled = true) { onDone(box) }
         }
     }
 }
@@ -153,6 +147,12 @@ private fun DrawScope.drawFrame(fit: Fit, r: Rect) {
         drawLine(thin, Offset(r.left + r.width * i / 3, r.top), Offset(r.left + r.width * i / 3, r.bottom))
         drawLine(thin, Offset(r.left, r.top + r.height * i / 3), Offset(r.right, r.top + r.height * i / 3))
     }
-    drawRect(Color.White, r.topLeft, r.size, style = Stroke(1.5.dp.toPx()))
-    for (point in corners(r).values) drawCircle(Color.White, 7.dp.toPx(), point)
+    drawRect(Color.White.copy(alpha = 0.7f), r.topLeft, r.size, style = Stroke(1.dp.toPx()))
+    val arm = minOf(22.dp.toPx(), r.width / 2, r.height / 2)
+    for (corner in corners(r).values) {
+        val inX = if (corner.x == r.left) arm else -arm
+        val inY = if (corner.y == r.top) arm else -arm
+        drawLine(Amber, corner, corner + Offset(inX, 0f), 4.dp.toPx(), StrokeCap.Round)
+        drawLine(Amber, corner, corner + Offset(0f, inY), 4.dp.toPx(), StrokeCap.Round)
+    }
 }
