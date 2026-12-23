@@ -15,9 +15,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import dev.glyphcam.photo.CameraScreen
+import dev.glyphcam.photo.applyCrop
 import dev.glyphcam.photo.loadPhoto
 import java.io.IOException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Decides which screen is showing. */
 @Composable
@@ -27,6 +30,7 @@ fun App() {
     var camera by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var photo by remember { mutableStateOf<Bitmap?>(null) }
+    var cropped by remember { mutableStateOf<Bitmap?>(null) }
 
     fun open(uri: Uri) {
         camera = false
@@ -39,12 +43,18 @@ fun App() {
         }
     }
 
-    val current = photo
+    val whole = photo
+    val result = cropped
     when {
-        current != null -> {
-            BackHandler { photo = null }
-            Image(current.asImageBitmap(), contentDescription = "Your photo", Modifier.fillMaxSize())
+        result != null -> {
+            BackHandler { cropped = null }
+            Image(result.asImageBitmap(), contentDescription = "Your photo", Modifier.fillMaxSize())
         }
+        whole != null -> CropScreen(
+            whole,
+            onDone = { box -> scope.launch { cropped = withContext(Dispatchers.Default) { applyCrop(whole, box) } } },
+            onCancel = { photo = null },
+        )
         camera -> CameraScreen(
             onPhoto = ::open,
             onError = { message = it; camera = false },
