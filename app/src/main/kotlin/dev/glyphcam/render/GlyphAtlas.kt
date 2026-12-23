@@ -8,7 +8,7 @@ import android.graphics.Typeface
 import android.opengl.GLES31.*
 import java.nio.ByteBuffer
 
-private const val MAX_TILE = 512
+private const val MAX_GLYPH = 512
 
 /** Pictures of the characters in use, one texture layer each, stretched to the size of a cell. */
 class GlyphAtlas {
@@ -20,7 +20,7 @@ class GlyphAtlas {
 
     /** Makes sure [codePoints] (at most 256) are ready for cells of this size; returns each one's layer. */
     fun prepare(codePoints: Set<Int>, cellW: Float, cellH: Float): Map<Int, Int> {
-        val shrink = minOf(1f, MAX_TILE / maxOf(cellW, cellH))
+        val shrink = minOf(1f, MAX_GLYPH / maxOf(cellW, cellH))
         val w = Math.ceil((cellW * shrink).toDouble()).toInt().coerceAtLeast(1)
         val h = Math.ceil((cellH * shrink).toDouble()).toInt().coerceAtLeast(1)
         if (texture != 0 && w == tileW && h == tileH && layers.keys.containsAll(codePoints)) return layers

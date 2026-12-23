@@ -2,6 +2,7 @@ package dev.glyphcam.render
 
 import android.content.res.AssetManager
 import android.graphics.Bitmap
+import android.graphics.BlendMode
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -16,6 +17,7 @@ import java.nio.ByteBuffer
 import kotlin.math.roundToInt
 
 private const val SAMPLE_EDGE = 1440
+private const val MAX_TILE = 4096
 
 /** Turns a photo, a style and its settings into a picture. Used for both the preview and the export. */
 class Renderer(private val assets: AssetManager) {
@@ -25,7 +27,7 @@ class Renderer(private val assets: AssetManager) {
     private var target: Target? = null
     private var readBack: ByteBuffer = ByteBuffer.allocateDirect(0)
 
-    private class Tools(val marks: MarkRenderer, val backdrop: Backdrop)
+    private class Tools(val marks: MarkRenderer, val backdrop: Backdrop, val largestTexture: Int)
 
     /** The current photo on the GPU, and a small copy for measuring cells. */
     private class LoadedPhoto(val source: Bitmap, val texture: PhotoTexture, val small: IntArray, val smallW: Int, val smallH: Int) {
@@ -36,17 +38,45 @@ class Renderer(private val assets: AssetManager) {
                 ?: sampleCells(small, smallW, smallH, cols, rows).also { grid = it }
     }
 
-    /** Blocks until the picture is ready; do not call on the UI thread. [photo] must not change afterwards. */
-    fun render(photo: Bitmap, style: Style, values: Values, outW: Int, outH: Int, seed: Int = 1): Bitmap = thread.run {
+    /**
+     * Blocks until the picture is ready; do not call on the UI thread. [photo] must not change afterwards.
+     * A picture with a side longer than [maxTile] is drawn in tiles and put together.
+     */
+    fun render(
+        photo: Bitmap, style: Style, values: Values, outW: Int, outH: Int, seed: Int = 1, maxTile: Int = MAX_TILE,
+    ): Bitmap = thread.run {
         val tools = tools ?: makeTools().also { tools = it }
         val loaded = load(photo)
         val (cols, rows) = gridSize(outW, outH, values.int("size"), style.cellAspect)
         val marks = style.plan(loaded.cells(cols, rows), values, seed)
         val backdrop = tools.backdrop.prepare(loaded.texture, values, outW)
         tools.marks.load(marks, backdrop, values, outW, outH)
-        val target = targetOf(outW, outH)
-        tools.marks.draw(target, 0, 0)
-        read(target)
+        val limit = minOf(maxTile, tools.largestTexture)
+        if (outW <= limit && outH <= limit) {
+            val target = targetOf(outW, outH)
+            tools.marks.draw(target, 0, 0)
+            read(target)
+        } else drawTiles(tools.marks, outW, outH, limit)
+    }
+
+    private fun drawTiles(marks: MarkRenderer, outW: Int, outH: Int, limit: Int): Bitmap {
+        val whole = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(whole)
+        val replace = Paint().apply { blendMode = BlendMode.SRC }
+        val target = Target(minOf(limit, outW), minOf(limit, outH))
+        try {
+            for (top in 0 until outH step target.height) for (left in 0 until outW step target.width) {
+                marks.draw(target, left, top)
+                val tile = read(target)
+                // What sticks out past the right and bottom edges is cut off here.
+                canvas.drawBitmap(tile, left.toFloat(), top.toFloat(), replace)
+                tile.recycle()
+            }
+        } finally {
+            target.delete()
+            readBack = ByteBuffer.allocateDirect(0)
+        }
+        return whole
     }
 
     fun close() = thread.close {
@@ -66,6 +96,7 @@ class Renderer(private val assets: AssetManager) {
         return Tools(
             MarkRenderer(Program(vertex, text("marks.frag"))),
             Backdrop(Program(vertex, text("blur.frag"))),
+            IntArray(1).also { glGetIntegerv(GL_MAX_TEXTURE_SIZE, it, 0) }[0],
         )
     }
 

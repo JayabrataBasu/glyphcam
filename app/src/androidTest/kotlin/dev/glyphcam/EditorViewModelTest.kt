@@ -6,9 +6,11 @@ import android.net.Uri
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import dev.glyphcam.export.Format
 import dev.glyphcam.photo.CropBox
 import dev.glyphcam.ui.EditorState
 import dev.glyphcam.ui.EditorViewModel
+import dev.glyphcam.ui.ExportState
 import dev.glyphcam.ui.Screen
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -94,6 +96,19 @@ class EditorViewModelTest {
         assertEquals(11, vm.state.values.int("size"))
         onMain { vm.redo() }
         assertEquals(30, vm.state.values.int("size"))
+    }
+
+    @Test fun failedExportNamesTheSizeAndOffersASmallerOne() {
+        val draw = { photo: Bitmap, _: EditorState, w: Int, _: Int ->
+            if (w > 300) throw OutOfMemoryError("test") else photo.copy(Bitmap.Config.ARGB_8888, false)
+        }
+        val vm = onMain { EditorViewModel(app, SavedStateHandle(), draw) }
+        openInEditor(vm)
+        onMain { vm.export(3, Format.PNG) }
+        waitFor("the export to fail") { vm.exportState is ExportState.Failed }
+        val failed = vm.exportState as ExportState.Failed
+        assertTrue(failed.message, "600 × 900" in failed.message)
+        assertEquals(2, failed.smallerScale)
     }
 
     @Test fun unreadablePhotoReturnsToTheStartWithAMessage() {

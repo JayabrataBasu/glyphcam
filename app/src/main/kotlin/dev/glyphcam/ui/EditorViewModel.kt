@@ -12,6 +12,9 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.Style
+import dev.glyphcam.export.Format
+import dev.glyphcam.export.export
+import dev.glyphcam.export.exportSize
 import dev.glyphcam.photo.CropBox
 import dev.glyphcam.photo.applyCrop
 import dev.glyphcam.photo.loadPhoto
@@ -66,6 +69,9 @@ class EditorViewModel @JvmOverloads constructor(
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
+        private set
+
+    var exportState by mutableStateOf<ExportState>(ExportState.Idle)
         private set
 
     private val history = History(state)
@@ -215,6 +221,28 @@ class EditorViewModel @JvmOverloads constructor(
             if (e is kotlinx.coroutines.CancellationException) throw e
             message = "The preview could not be drawn: ${e.message}"
         }
+    }
+
+    fun export(scale: Int, format: Format) {
+        val picture = cropped ?: return
+        if (exportState == ExportState.Working) return
+        exportState = ExportState.Working
+        viewModelScope.launch {
+            val result = export(getApplication(), picture, state, scale, format, draw)
+            exportState = result.fold(
+                onSuccess = { ExportState.Saved },
+                onFailure = {
+                    val (w, h) = exportSize(picture.width, picture.height, scale)
+                    val reason = if (it is OutOfMemoryError) "not enough memory" else it.message ?: "unknown error"
+                    ExportState.Failed("$w × $h could not be saved: $reason", (scale - 1).takeIf { s -> s >= 1 })
+                },
+            )
+        }
+    }
+
+    /** Forgets the last result, so the sheet opens fresh. */
+    fun exportSeen() {
+        if (exportState != ExportState.Working) exportState = ExportState.Idle
     }
 
     override fun onCleared() = renderer.close()

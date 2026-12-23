@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,7 +38,9 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
     var comparing by remember { mutableStateOf(false) }
+    var saving by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = vm::back)
+    if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, onClose = { saving = false })
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -53,6 +56,7 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
                     })
                 },
             ) { Text("Compare", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge) }
+            TextButton(onClick = { vm.exportSeen(); saving = true }) { Text("Save") }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             val shown = if (comparing) cropped else vm.preview
