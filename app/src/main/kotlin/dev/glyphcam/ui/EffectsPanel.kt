@@ -38,6 +38,7 @@ import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
 import dev.glyphcam.effects.Variant
 import dev.glyphcam.effects.variantsOf
+import dev.glyphcam.effects.post.ANIMATION
 import dev.glyphcam.effects.post.COLOR_SETTINGS
 import dev.glyphcam.effects.post.DEPTH
 import dev.glyphcam.effects.post.LIGHTS
@@ -52,7 +53,7 @@ import dev.glyphcam.effects.post.withoutLight
 import kotlin.math.roundToInt
 
 enum class Tool(val label: String) {
-    STYLE("Style"), LOOKS("Looks"), EFFECTS("Effects"), COLOR("Color"), BLUR("Blur"), LIGHTS("Lights"), MASK("Mask"), DEPTH("Depth"), TEXT("Text"), FLOW("Flow"),
+    STYLE("Style"), LOOKS("Looks"), EFFECTS("Effects"), COLOR("Color"), BLUR("Blur"), LIGHTS("Lights"), MASK("Mask"), DEPTH("Depth"), TEXT("Text"), MOTION("Motion"), FLOW("Flow"),
 }
 
 /** What the lower half of the editor is for. */
@@ -99,7 +100,8 @@ fun ToolPanel(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, onAllSt
         Tool.MASK -> Switched(vm, MASK, hint = "Paint where the style should show.") {
             if (vm.state.mask.isNotEmpty()) Pill("Clear", selected = false, onClick = { vm.paint(emptyList()); vm.commit() })
         }
-        Tool.DEPTH -> Switched(vm, DEPTH, hint = "Fog hides what is far away. Falloff weakens the style there.")
+        Tool.DEPTH -> Switched(vm, DEPTH, hint = "Fog hides what is far away. Falloff weakens the style there. Parallax moves near and far apart.")
+        Tool.MOTION -> MotionPanel(vm)
         Tool.TEXT -> Switched(vm, TEXT, hint = "Drag the picture to move the words.")
     }
 }
@@ -115,6 +117,11 @@ fun VariantRow(style: Style, values: Values, onUse: (Values) -> Unit) {
         ) { for (variant in all) Pill(variant.name, variant.values == values, onClick = { onUse(variant.values) }) }
     }
 }
+
+/** Also the settings of a flow's result. */
+@Composable
+fun MotionPanel(vm: EditorViewModel, extra: @Composable () -> Unit = {}) =
+    Switched(vm, ANIMATION, hint = "Makes the picture move. Save it as a video or GIF.", extra)
 
 @Composable
 private fun Plain(vm: EditorViewModel, effect: EffectDescriptor) =

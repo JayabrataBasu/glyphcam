@@ -39,12 +39,17 @@ val GlassOrb = glass("glassorb", "Glass Orb") {
 }
 
 
+/** Hammered, Ice Crackle and Seedy Bubbles. */
+private val IRREGULAR = setOf(2, 6, 8)
+
 /** Glass with a moulded surface. [kind] is its place in `thickness` of `relief.frag`. */
 private fun relief(id: String, name: String, kind: Int, scale: Int, refraction: Int, dispersion: Int = 30, frost: Int = 0, highlight: Int = 40) =
     FrameStyle(id, name, "Glass", "relief", with(Tab("Glass")) {
-        listOf(
+        listOfNotNull(
             amount("scale", "Size", 5, 200, scale), amount("refraction", "Refraction", 0, 100, refraction), amount("dispersion", "Dispersion", 0, 100, dispersion),
-            amount("frost", "Frost", 0, 100, frost), amount("highlight", "Highlight", 0, 100, highlight), amount("angle", "Angle", 0, 360, 0), variation(),
+            amount("frost", "Frost", 0, 100, frost), amount("highlight", "Highlight", 0, 100, highlight), amount("angle", "Angle", 0, 360, 0),
+            // The others are regular: there is nothing to vary.
+            variation().takeIf { kind in IRREGULAR },
         )
     } + frameSettings(), kind = kind)
 

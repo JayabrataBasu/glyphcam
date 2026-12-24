@@ -18,6 +18,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** Light Wind only ever makes places lighter, and Beacon's last sign is empty, so hiding the darkest cells hides nothing. */
+private val RIGHTLY_THE_SAME = setOf("lightwind.frameBlend=Lighten", "beacon.hideShadows=0")
+
 @RunWith(AndroidJUnit4::class)
 class EverySettingTest {
     private val renderer = Renderer(InstrumentationRegistry.getInstrumentation().targetContext.assets)
@@ -54,7 +57,10 @@ class EverySettingTest {
                 // Solid tiles hide what is behind them.
                 .let { if (setting.group == "Backdrop" && style.descriptor.settings.none { it.group == "Characters" }) it.with("opacity", 50) else it }
             val before = style.draw(base)
-            for (value in others(setting)) {
+            for (other in others(setting)) {
+                // Turned all the way round is where it began.
+                val value = if (setting is Slider && setting.id == "angle" && setting.max == 360 && other == 360) 77 else other
+                if ("${style.descriptor.id}.${setting.id}=$value" in RIGHTLY_THE_SAME) continue
                 if (style.draw(base.choose(setting.id, value)).sameAs(before)) dead += "${style.descriptor.id}.${setting.id}=$value"
             }
         }

@@ -23,13 +23,15 @@ class FlowDrawer(private val renderer: Renderer, private val assets: AssetManage
     private class Drawn(val recipe: Recipe?, val picture: Bitmap)
 
     private var kept = HashMap<Recipe, Bitmap>()
-    private var keptFor: List<Any> = emptyList()
+    private var keptPhoto: Bitmap? = null
+    private var keptSize = 0 to 0
 
     @Synchronized fun draw(photo: Bitmap, flow: Flow, width: Int, height: Int): Bitmap {
         val keep = maxOf(width, height) == PREVIEW_EDGE
-        if (keep && keptFor != listOf(System.identityHashCode(photo), width, height)) {
+        if (keep && (keptPhoto !== photo || keptSize != width to height)) {
             kept = HashMap()
-            keptFor = listOf(System.identityHashCode(photo), width, height)
+            keptPhoto = photo
+            keptSize = width to height
         }
         val used = HashMap<Recipe, Bitmap>()
         val result = flow.run(Drawn(null, photo), release = { if (!keep) it.picture.recycle() }) { node, from, over ->

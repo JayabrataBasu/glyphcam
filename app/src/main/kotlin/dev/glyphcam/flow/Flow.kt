@@ -5,6 +5,7 @@ import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.Values
 import dev.glyphcam.effects.frameSettings
 import dev.glyphcam.effects.post.ADDITIONS
+import dev.glyphcam.effects.post.ANIMATION
 import dev.glyphcam.effects.post.COLOR_SETTINGS
 import dev.glyphcam.effects.post.DEPTH
 import dev.glyphcam.effects.post.LIGHTS
@@ -40,7 +41,7 @@ fun descriptorOf(type: String): EffectDescriptor? = when {
     else -> null
 }
 
-private val FLOW_EFFECTS = ADDITIONS - MASK - DEPTH
+private val FLOW_EFFECTS = ADDITIONS - MASK - DEPTH - ANIMATION
 
 /** What can be added besides styles. Lights are placed on the picture, so they only come along from a look. */
 val ADDABLE_EFFECTS: List<EffectDescriptor> = listOf(COLOR_SETTINGS, STYLE_BLUR.descriptor, TEXT) + POST_EFFECTS.map { it.descriptor }

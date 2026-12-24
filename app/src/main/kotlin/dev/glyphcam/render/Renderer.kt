@@ -16,10 +16,13 @@ import dev.glyphcam.cells.gridSpec
 import dev.glyphcam.cells.sampleGrid
 import dev.glyphcam.depth.shrinkFar
 import dev.glyphcam.effects.CellStyle
+import dev.glyphcam.export.CLIP_EDGE
 import dev.glyphcam.effects.FrameStyle
 import dev.glyphcam.effects.Picture
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
+import dev.glyphcam.motion.Motion
+import dev.glyphcam.motion.animate
 import java.nio.ByteBuffer
 import kotlin.math.roundToInt
 
@@ -60,11 +63,11 @@ class Renderer(private val assets: AssetManager) {
      * A picture with a side longer than [maxTile] is drawn in tiles and put together.
      * [magnify] enlarges the marks of a [FrameStyle], for pictures too small to show them.
      * [mask] limits the style to a part of the picture, [depth] changes it with distance. [passes] are effects over the finished picture.
-     * All of them look at the whole of it, so with them it is never drawn in tiles.
+     * [motion] moves the marks of a [CellStyle]; other styles have no marks to move. The others look at the whole of it, so with them it is never drawn in tiles.
      */
     fun render(
         photo: Bitmap, style: Style, values: Values, outW: Int, outH: Int, seed: Int = 1, maxTile: Int = MAX_TILE,
-        magnify: Float = 1f, passes: List<Pair<FrameStyle, Values>> = emptyList(), mask: Mask? = null, depth: DepthLook? = null,
+        magnify: Float = 1f, passes: List<Pair<FrameStyle, Values>> = emptyList(), mask: Mask? = null, depth: DepthLook? = null, motion: Motion? = null,
     ): Bitmap = thread.run {
         val tools = tools ?: makeTools().also { tools = it }
         val loaded = load(photo)
@@ -72,6 +75,7 @@ class Renderer(private val assets: AssetManager) {
             is CellStyle -> {
                 val (spec, marks) = plan(loaded, style, values, outW, outH, seed)
                 if (depth != null) shrinkFar(marks, depth.depth, depth.falloff)
+                if (motion != null) animate(marks, motion, outH.toFloat() / outW, seed)
                 tools.marks.load(marks, spec, tools.backdrop.prepare(loaded.texture, values, outW), values, outW, outH)
                 tools.marks::draw
             }
@@ -155,7 +159,7 @@ class Renderer(private val assets: AssetManager) {
             return read(from)
         } finally {
             // Large exports would otherwise hold on to hundreds of megabytes.
-            if (maxOf(outW, outH) > PREVIEW_EDGE) {
+            if (maxOf(outW, outH) > CLIP_EDGE) {
                 target?.delete()
                 target = null
                 other?.delete()

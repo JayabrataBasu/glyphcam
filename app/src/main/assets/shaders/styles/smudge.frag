@@ -16,5 +16,5 @@ vec4 style(vec2 p) {
     for (int i = 0; i < 24; i++) sum += pic(p + way * reach * ((float(i) + 0.5) / 24.0 - 0.5) * patch_, reach / 24.0);
     // The brush also shoves everything a little.
     vec3 shoved = pic(p + way * (pull - 0.5) * u_length * 5.0 * patch_, 0.0);
-    return vec4(mix(pic(p, 0.0), mix(shoved, sum / 24.0, 0.65), min(u_amount / 60.0, 1.0)), 1.0);
+    return vec4(mix(pic(p, 0.0), mix(shoved, sum / 24.0, 0.65), 1.0 - pow(1.0 - u_amount / 100.0, 2.3)), 1.0);
 }

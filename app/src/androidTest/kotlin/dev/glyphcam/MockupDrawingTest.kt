@@ -18,7 +18,9 @@ class MockupDrawingTest {
             val out = drawMockup(assets, mockup, picture, 300)
             assertEquals(mockup.id, 300, out.width)
             val pixels = IntArray(out.width * out.height).also { out.getPixels(it, 0, out.width, 0, 0, out.width, out.height) }
-            assertTrue(mockup.id, pixels.count { it == Color.MAGENTA } > pixels.size / 50)
+            // Some layouts lay a shade over the picture, so the colour may be darker.
+            val seen = pixels.count { Color.red(it) > 60 && Color.green(it) < Color.red(it) / 4 && Color.blue(it) > Color.red(it) * 3 / 4 }
+            assertTrue(mockup.id, seen > pixels.size / 50)
         }
     }
 }

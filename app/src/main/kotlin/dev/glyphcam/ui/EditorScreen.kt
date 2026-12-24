@@ -3,6 +3,10 @@ package dev.glyphcam.ui
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.Box
@@ -21,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +45,8 @@ import dev.glyphcam.effects.post.POST_EFFECTS
 import dev.glyphcam.export.canBeText
 import dev.glyphcam.flow.Wire
 import dev.glyphcam.flow.styleBox
+import dev.glyphcam.motion.loopOf
+import kotlin.math.roundToInt
 
 @Composable
 fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
@@ -53,7 +60,17 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
     var effectId by rememberSaveable { mutableStateOf(POST_EFFECTS.firstOrNull { it.descriptor.id in vm.state.effects }?.descriptor?.id ?: "blur") }
     val effect = POST_EFFECTS.first { it.descriptor.id == effectId }.descriptor
     BackHandler(onBack = vm::back)
-    if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, if (vm.state.flow == null && canBeText(styleOf(vm.state.styleId))) vm::exportText else null, onClose = { saving = false; vm.exportSeen() })
+    val view = LocalView.current
+    val converting = vm.exportState is ExportState.Converting
+    DisposableEffect(converting) {
+        view.keepScreenOn = converting
+        onDispose { view.keepScreenOn = false }
+    }
+    LifecycleStartEffect(vm) {
+        vm.onScreen(true)
+        onStopOrDispose { vm.onScreen(false) }
+    }
+    if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, if (vm.state.flow == null && canBeText(styleOf(vm.state.styleId))) vm::exportText else null, vm.clipKinds(), vm.clip != null, vm::exportClip, vm::stopExport, onClose = { saving = false; vm.exportSeen() })
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -77,10 +94,18 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
             Spacer(Modifier.width(8.dp))
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val shown = if (comparing) cropped else vm.preview
+            val shown = if (comparing) vm.source else vm.preview
             val touching = touchesPicture(vm, tool, effect)
             if (shown == null) CircularProgressIndicator() else ZoomableImage(shown, resetKey = cropped to touching)
             if (shown != null && touching && !comparing) ToolOverlay(vm, tool, effect, cropped.width, cropped.height)
+            if (vm.clip == null && loopOf(vm.state) != null) Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).background(Panel, CircleShape)) { PlayButton(vm) }
+        }
+        vm.clip?.let { clip ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                PlayButton(vm)
+                ThinSlider("Place in the video", (vm.position * 10).roundToInt(), 0, (clip.seconds * 10).roundToInt().coerceAtLeast(1), { vm.seek(it / 10f) }, {}, Modifier.weight(1f))
+                Text("%.1f s".format(vm.position), Modifier.padding(horizontal = 8.dp), color = Muted, style = Mono)
+            }
         }
         exportNotice(vm.exportState, saving || framing)?.let {
             Text(
@@ -116,6 +141,9 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
         onSelect = { vm.chooseStyle(it); browsing = false },
     )
 }
+
+@Composable
+private fun PlayButton(vm: EditorViewModel) = IconAction(if (vm.playing) Icons.Pause else Icons.Play, if (vm.playing) "Pause" else "Play", onClick = vm::playOrPause)
 
 /** Pinch to zoom, drag to move, double tap to go back to the whole picture. */
 @Composable

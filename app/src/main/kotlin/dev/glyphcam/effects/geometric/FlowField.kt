@@ -73,7 +73,8 @@ private class Hills(seed: Int) {
 }
 
 /** The photo painted over with long brush strokes that follow its outlines; where there are none they follow the set angle. */
-fun flowField(photo: Picture, values: Values, seed: Int): Picture {
+fun flowField(photo: Picture, values: Values, look: Int): Picture {
+    val seed = look * 1009 + values.int("seed")
     val w = photo.width; val h = photo.height
     val unit = w / 1080f
     val random = Random(seed)

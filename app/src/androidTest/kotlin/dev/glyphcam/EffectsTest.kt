@@ -62,7 +62,7 @@ class EffectsTest {
             }
             var base = (listOf(d.defaults()) + d.settings.flatMap { s -> others(s).map { d.defaults().with(s.id, it) } }).first(setting.visibleWhen)
             // These act only once another setting is above nothing.
-            if (setting.id == "tint" || setting.id == "tintBlend") base = base.with("tintOpacity", 60)
+            if ((setting.id == "tint" || setting.id == "tintBlend") && base.has("tintOpacity")) base = base.with("tintOpacity", 60)
             if (setting.id == "tint" && d.id == "bloom") base = base.with("tintAmount", 60)
             val before = draw(with(d, base))
             // Turning a whole circle, or once around in polar, comes back to the same picture.

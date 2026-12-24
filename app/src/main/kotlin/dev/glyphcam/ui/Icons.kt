@@ -19,6 +19,8 @@ object Icons {
     val Rotate = icon("M19 12 A7 7 0 1 1 16.5 6.6 M17 3 V7 H13")
     val Flip = icon("M4 9 H18 L14.5 5.5 M20 15 H6 L9.5 18.5")
     val Frame = icon("M4 4 H20 V20 H4 Z M8 8 H16 V16 H8 Z")
+    val Play = icon("M8 5.5 L18.5 12 L8 18.5 Z", filled = true)
+    val Pause = icon("M9 6 V18 M15 6 V18")
     val Plus = icon("M12 6 V18 M6 12 H18")
     val Flow = icon("M3 9 H9 V15 H3 Z M15 4 H21 V10 H15 Z M15 14 H21 V20 H15 Z M9 12 H12 V7 H15 M12 12 V17 H15")
     val Save = icon("M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5 M5 19.5 H19")

@@ -33,6 +33,8 @@ class Program(vertex: String, fragment: String) {
     fun set(name: String, x: Float, y: Float, z: Float) = glUniform3f(at(name), x, y, z)
     fun set(name: String, x: Int, y: Int) = glUniform2i(at(name), x, y)
 
+    fun set(name: String, matrix: FloatArray) = glUniformMatrix4fv(at(name), 1, false, matrix, 0)
+
     fun texture(name: String, unit: Int, texture: Int, target: Int = GL_TEXTURE_2D) {
         glActiveTexture(GL_TEXTURE0 + unit)
         glBindTexture(target, texture)

@@ -12,12 +12,14 @@ class FrameStyle(
     id: String, name: String, category: String, val shader: String, settings: List<Setting>,
     /** Tells styles apart that share a shader; the shader reads it as `uKind`. */
     val kind: Int = 0,
+    /** What [make] gives never changes, whatever the values. */
+    private val steady: Boolean = false,
     val make: ((photo: Picture, values: Values, seed: Int) -> Picture)? = null,
 ) : Style {
     override val descriptor = EffectDescriptor(id, name, category, settings)
 
     /** The values [make] depends on; the shader takes care of the rest. */
-    fun madeFrom(values: Values): List<Any> = descriptor.settings.filter { it.group != "Blend" && it.group != "Intensity" }.map { values.get(it.id) }
+    fun madeFrom(values: Values): List<Any> = if (steady) emptyList() else descriptor.settings.filter { it.group != "Blend" && it.group != "Intensity" }.map { values.get(it.id) }
 }
 
 /** The order is the number `shaders/frame.glsl` sees. */

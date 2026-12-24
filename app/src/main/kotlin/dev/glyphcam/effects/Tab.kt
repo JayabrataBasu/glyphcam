@@ -10,5 +10,5 @@ internal class Tab(private val name: String) {
         ColorPick(id, label, name, default.toInt(), visible)
     fun switch(id: String, label: String, default: Boolean) = Toggle(id, label, name, default)
     fun centre() = arrayOf<Setting>(amount("x", "Centre X", 0, 100, 50), amount("y", "Centre Y", 0, 100, 50))
-    fun variation() = amount("seed", "Variation", 1, 50, 1)
+    fun variation(visible: (Values) -> Boolean = { true }) = amount("seed", "Variation", 1, 50, 1, visible)
 }

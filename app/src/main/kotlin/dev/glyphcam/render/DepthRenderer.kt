@@ -6,7 +6,14 @@ import java.nio.FloatBuffer
 import kotlin.math.log2
 
 /** What the Depth settings do to a picture. [fog] and [falloff] are 0..100. */
-class DepthLook(val depth: Depth, val fog: Int, val fogColor: Int, val falloff: Int)
+class DepthLook(
+    val depth: Depth, val fog: Int, val fogColor: Int, val falloff: Int,
+    /** Strength of the parallax, 0..100, and where the viewer has moved to, each -1..1. */
+    val parallax: Int = 0, val sway: Pair<Float, Float> = 0f to 0f,
+)
+
+/** The farthest that parallax moves things apart, as a share of the picture's width. */
+private const val FARTHEST = 0.07f
 
 class DepthRenderer(private val program: Program) {
     /** With [fade] the style gives way to the photo by the falloff; marks have become smaller instead. */
@@ -25,6 +32,10 @@ class DepthRenderer(private val program: Program) {
             program.set("uFog", look.fog / 100f)
             look.fogColor.let { program.set("uFogColor", (it shr 16 and 0xFF) / 255f, (it shr 8 and 0xFF) / 255f, (it and 0xFF) / 255f) }
             program.set("uFade", if (fade) look.falloff / 100f else 0f)
+            val far = look.parallax / 100f * FARTHEST
+            program.set("uShift", look.sway.first * far, look.sway.second * far * to.width / to.height)
+            // Zoomed in a little, so that nothing from outside the picture is ever needed.
+            program.set("uRoom", far / 2)
             to.draw()
             checkGl("draw the depth")
         } finally {

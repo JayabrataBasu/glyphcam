@@ -81,12 +81,12 @@ fun MockupBrowser(picture: Bitmap, state: ExportState, onSave: (Mockup) -> Unit,
             }
             Column(Modifier.fillMaxWidth().padding(20.dp, 12.dp), Arrangement.spacedBy(10.dp)) {
                 when (state) {
-                    ExportState.Working -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                    ExportState.Working, is ExportState.Converting -> LinearProgressIndicator(Modifier.fillMaxWidth())
                     is ExportState.Saved -> Text("Saved to ${state.folder}", color = MaterialTheme.colorScheme.primary)
                     is ExportState.Failed -> Text(state.message, color = MaterialTheme.colorScheme.error)
                     ExportState.Idle -> Unit
                 }
-                BigButton("Save to gallery", Icons.Save, filled = true, Modifier.fillMaxWidth(), state != ExportState.Working) { onSave(open) }
+                BigButton("Save to gallery", Icons.Save, filled = true, Modifier.fillMaxWidth(), !state.busy) { onSave(open) }
             }
         } else {
             Row(

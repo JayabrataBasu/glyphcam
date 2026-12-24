@@ -48,13 +48,17 @@ fun shrinkFar(marks: Marks, depth: Depth, falloff: Int) {
     }
 }
 
+fun interface DepthSource {
+    /** May take a moment; do not call on the UI thread. */
+    fun of(photo: Bitmap): Depth
+}
+
 /** Works out the depth of a photo with Depth Anything V2 Small, on the phone. Keeps the answer for the last photo. */
-class DepthFinder(private val assets: AssetManager) {
+class DepthFinder(private val assets: AssetManager) : DepthSource {
     private var photo: Bitmap? = null
     private var depth: Depth? = null
 
-    /** Takes a moment the first time; do not call on the UI thread. */
-    @Synchronized fun of(photo: Bitmap): Depth {
+    @Synchronized override fun of(photo: Bitmap): Depth {
         depth?.let { if (this.photo === photo) return it }
         return find(photo).also { depth = it; this.photo = photo }
     }

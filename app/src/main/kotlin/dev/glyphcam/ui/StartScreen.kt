@@ -53,7 +53,7 @@ fun StartScreen(message: String?, onMessage: (String?) -> Unit, onCamera: () -> 
         Spacer(Modifier.height(12.dp))
         BigButton("Choose from gallery", Icons.Gallery, filled = false, Modifier.fillMaxWidth()) {
             onMessage(null)
-            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
         }
     }
 }

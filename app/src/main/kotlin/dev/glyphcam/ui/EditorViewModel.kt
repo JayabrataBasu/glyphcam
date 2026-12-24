@@ -5,12 +5,14 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import dev.glyphcam.depth.DepthFinder
+import dev.glyphcam.depth.DepthSource
 import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Registry
@@ -24,10 +26,20 @@ import dev.glyphcam.mockup.Mockup
 import dev.glyphcam.flow.Flow
 import dev.glyphcam.flow.Wire
 import dev.glyphcam.flow.flowOf
+import dev.glyphcam.motion.loopOf
 import dev.glyphcam.render.FlowDrawer
+import dev.glyphcam.render.MovingDrawer
+import dev.glyphcam.video.VideoDepth
+import dev.glyphcam.video.VideoReader
 import dev.glyphcam.render.drawLook
 import dev.glyphcam.render.drawMockup
+import dev.glyphcam.export.ClipKind
 import dev.glyphcam.export.Format
+import dev.glyphcam.export.LONGEST_GIF
+import dev.glyphcam.export.LoopSource
+import dev.glyphcam.export.VideoSource
+import dev.glyphcam.export.exportClip
+import dev.glyphcam.export.timesFor
 import dev.glyphcam.export.FOLDER
 import dev.glyphcam.export.TEXT_FOLDER
 import dev.glyphcam.export.TextColours
@@ -49,8 +61,11 @@ import dev.glyphcam.render.fitWithin
 import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -73,12 +88,22 @@ private const val THUMBNAIL_SIZE = 44
 
 private const val MOCKUP_WIDTH = 2160
 
+/** Small enough for a moving preview to be smooth. */
+private const val MOVING_EDGE = 960
+
+/** At most about 30 pictures a second. */
+private const val FRAME_MILLIS = 33L
+
+private const val VIDEO = "video"
 private const val PHOTO = "photo"
 private const val CROP = "crop"
 private const val DRAFT = "draft"
 private const val STATE = "state"
 
-/** The photo, its crop, the chosen look and the preview. Survives rotation and being closed by Android. */
+/** The video that is open. */
+class Clip(val file: File, val seconds: Float)
+
+/** The photo or video, its crop, the chosen look and the preview. Survives rotation and being closed by Android. */
 class EditorViewModel @JvmOverloads constructor(
     app: Application,
     private val saved: SavedStateHandle,
@@ -88,6 +113,12 @@ class EditorViewModel @JvmOverloads constructor(
     private val finder = DepthFinder(app.assets)
     private val flows by lazy { FlowDrawer(renderer, app.assets) }
     private val draw: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, finder = finder, flows = flows) }
+    private val moving by lazy { MovingDrawer(renderer, app.assets, flows) }
+    private val videoDepth = VideoDepth(finder)
+
+    /** Draws a moment of a look that moves, or a picture of a video. */
+    private val drawMoment: (Bitmap, EditorState, Int, Int, Float, DepthSource) -> Bitmap =
+        draw?.let { d -> { photo, s, w, h, _, _ -> d(photo, s, w, h) } } ?: { photo, s, w, h, phase, depth -> moving.draw(photo, s, w, h, phase, depth) }
 
     private val drawSmall: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, magnify = 3f, finder = finder, flows = flows) }
 
@@ -122,10 +153,35 @@ class EditorViewModel @JvmOverloads constructor(
     private val history = History(state)
 
     /** Not a data class: asking again for the same picture must count as a new request. */
-    private class Request(val photo: Bitmap, val state: EditorState)
+    private class Request(val state: EditorState)
 
     /** Only the newest request is kept, so settings changed during a render skip straight to the last one. */
     private val requests = MutableStateFlow<Request?>(null)
+
+    /** Set while a video is open, null for a photo. */
+    var clip by mutableStateOf<Clip?>(null)
+        private set
+
+    /** The moment of the video that is shown, in seconds. */
+    var position by mutableFloatStateOf(0f)
+        private set
+    var playing by mutableStateOf(true)
+        private set
+
+    /** The picture of the video that is shown, cropped. */
+    private var frame by mutableStateOf<Bitmap?>(null)
+
+    /** The picture without its look. */
+    val source: Bitmap? get() = frame ?: cropped
+    private var reader: VideoReader? = null
+
+    /** A reader must not be used from two threads at once. */
+    private val videoThread = Dispatchers.IO.limitedParallelism(1)
+    private var seekTo: Float? = null
+    private var onScreen = true
+    private var movedFor = 0f
+    private var lastFrameAt = 0L
+    private var clipJob: Job? = null
 
     private val store = LooksStore(File(app.filesDir, "saved-looks.json"), Registry.styles)
 
@@ -139,9 +195,9 @@ class EditorViewModel @JvmOverloads constructor(
     private var lookPicturesOf: Bitmap? = null
 
     init {
-        viewModelScope.launch { requests.filterNotNull().collect(::renderPreview) }
+        viewModelScope.launch { requests.filterNotNull().collect(::serve) }
         viewModelScope.launch { kept = withContext(Dispatchers.IO) { store.load() } }
-        saved.get<String>(PHOTO)?.let { restore(File(it)) }
+        saved.get<String>(PHOTO)?.let { restore(File(it), saved.get<Boolean>(VIDEO) == true) }
     }
 
     fun openCamera() { message = null; screen = Screen.CAMERA }
@@ -155,18 +211,32 @@ class EditorViewModel @JvmOverloads constructor(
         viewModelScope.launch {
             try {
                 val context = getApplication<Application>()
-                val file = File(context.filesDir, "photo")
-                val loaded = withContext(Dispatchers.IO) { copyAndLoad(context, uri, file) }
+                val video = context.contentResolver.getType(uri).orEmpty().startsWith("video/")
+                val file = File(context.filesDir, if (video) "video" else "photo")
+                val incoming = File(file.path + ".new")
+                val loaded = try {
+                    withContext(Dispatchers.IO) { copy(context, uri, incoming) }
+                    val first = if (video) openVideo(incoming, file) else { closeVideo(); loadPhoto(context.contentResolver, Uri.fromFile(incoming)) }
+                    withContext(Dispatchers.IO) {
+                        if (!incoming.renameTo(file)) throw IOException("Could not keep a copy")
+                        // A copied video can be large; keep only what is open.
+                        if (!video) File(context.filesDir, "video").delete()
+                    }
+                    first
+                } finally {
+                    withContext(NonCancellable + Dispatchers.IO) { incoming.delete() }
+                }
                 saved[PHOTO] = file.path
+                saved[VIDEO] = video
                 saved.remove<IntArray>(CROP)
                 changeCrop(CropDraft(Ratio.FREE, centeredCrop(loaded.width, loaded.height, Ratio.FREE, 0)))
-                exportState = if (exportState == ExportState.Working) exportState else ExportState.Idle
+                exportState = if (exportState.busy) exportState else ExportState.Idle
                 cropped = null
                 preview = null
                 photo = loaded
                 screen = Screen.CROP
             } catch (e: IOException) {
-                message = "This photo could not be opened"
+                message = "This file could not be opened"
             } catch (e: OutOfMemoryError) {
                 message = "This photo is too large to open"
             } finally {
@@ -175,25 +245,51 @@ class EditorViewModel @JvmOverloads constructor(
         }
     }
 
-    private suspend fun copyAndLoad(context: Context, uri: Uri, file: File): Bitmap {
-        val incoming = File(file.path + ".new")
+    private fun copy(context: Context, uri: Uri, to: File) {
         try {
             (context.contentResolver.openInputStream(uri) ?: throw IOException("Nothing to read")).use { input ->
-                incoming.outputStream().use { input.copyTo(it) }
+                to.outputStream().use { input.copyTo(it) }
             }
         } catch (e: SecurityException) {
-            throw IOException("No permission to read this photo", e)
+            throw IOException("No permission to read this file", e)
         }
-        val loaded = loadPhoto(context.contentResolver, Uri.fromFile(incoming))
-        if (!incoming.renameTo(file)) throw IOException("Could not keep a copy of the photo")
-        return loaded
     }
 
-    private fun restore(file: File) {
+    /** Opens the video in [from], which will be called [file], and gives its first picture. */
+    private suspend fun openVideo(from: File, file: File): Bitmap {
+        closeVideo()
+        val (opened, first) = withContext(videoThread) {
+            val r = VideoReader(getApplication<Application>().assets, from)
+            try {
+                r to (r.next() ?: throw IOException("The video is empty"))
+            } catch (e: Throwable) {
+                r.close()
+                throw e
+            }
+        }
+        reader = opened
+        clip = Clip(file, opened.length / 1_000_000f)
+        playing = false
+        return first.picture
+    }
+
+    private fun closeVideo() {
+        // After whatever is still being read.
+        reader?.let { r -> CoroutineScope(videoThread).launch { r.close() } }
+        reader = null
+        clip = null
+        frame = null
+        position = 0f
+        seekTo = null
+        movedFor = 0f
+        playing = true
+    }
+
+    private fun restore(file: File, video: Boolean) {
         busy = true
         viewModelScope.launch {
             try {
-                val loaded = loadPhoto(getApplication<Application>().contentResolver, Uri.fromFile(file))
+                val loaded = if (video) openVideo(file, file) else loadPhoto(getApplication<Application>().contentResolver, Uri.fromFile(file))
                 photo = loaded
                 cropDraft = saved.get<IntArray>(DRAFT)?.let { CropDraft(Ratio.entries[it[5]], boxOf(it)) }
                     ?: CropDraft(Ratio.FREE, centeredCrop(loaded.width, loaded.height, Ratio.FREE, 0))
@@ -206,6 +302,9 @@ class EditorViewModel @JvmOverloads constructor(
             }
         }
     }
+
+    /** The part of the photo or video that is used. */
+    private var cut: CropBox? = null
 
     private fun boxOf(n: IntArray) = CropBox(n[0], n[1], n[2], n[3], n[4])
     private fun numbersOf(b: CropBox) = intArrayOf(b.left, b.top, b.width, b.height, b.quarterTurns)
@@ -223,10 +322,13 @@ class EditorViewModel @JvmOverloads constructor(
                 val result = withContext(Dispatchers.Default) { applyCrop(whole, box) }
                 saved[CROP] = numbersOf(box)
                 cropped = result
+                cut = box
+                frame = null
+                if (clip != null) seekTo = position
                 preview = null
                 message = null
                 screen = Screen.EDIT
-                requests.value = Request(result, state)
+                requests.value = Request(state)
                 thumbnailJob?.cancel()
                 thumbnails = emptyMap()
                 thumbnailsOf = null
@@ -246,6 +348,7 @@ class EditorViewModel @JvmOverloads constructor(
             Screen.CROP -> {
                 screen = Screen.START
                 saved.remove<String>(PHOTO)
+                closeVideo()
                 photo = null
                 cropped = null
                 preview = null
@@ -318,7 +421,54 @@ class EditorViewModel @JvmOverloads constructor(
     private fun show(next: EditorState) {
         state = next
         saved[STATE] = encodeState(next)
-        cropped?.let { requests.value = Request(it, next) }
+        ask()
+    }
+
+    /** Has the preview drawn again. */
+    private fun ask() { if (cropped != null) requests.value = Request(state) }
+
+    private val moves get() = playing && onScreen && screen == Screen.EDIT && exportState !is ExportState.Converting && (clip != null || loopOf(state) != null)
+
+    fun playOrPause() { playing = !playing; ask() }
+
+    /** Goes to a moment of the video, in seconds. */
+    fun seek(seconds: Float) { seekTo = seconds; ask() }
+
+    /** Nothing plays while the app cannot be seen. */
+    fun onScreen(on: Boolean) { onScreen = on; if (on) ask() }
+
+    /** Draws the preview, and goes on drawing while something moves and nothing newer is asked for. */
+    private suspend fun serve(request: Request) {
+        do {
+            val now = System.nanoTime()
+            val passed = if (moves && lastFrameAt != 0L) ((now - lastFrameAt) / 1e9f).coerceAtMost(1f) else 0f
+            lastFrameAt = if (moves) now else 0L
+            if (clip != null) showFrame(passed) else movedFor += passed
+            renderPreview()
+            if (!moves) return
+            delay((FRAME_MILLIS - (System.nanoTime() - now) / 1_000_000).coerceAtLeast(1))
+        } while (requests.value === request)
+    }
+
+    /** Reads the picture of the video that is due, [passed] seconds after the last one. Slow looks pass pictures over instead of falling behind. */
+    private suspend fun showFrame(passed: Float) {
+        val from = reader ?: return
+        val box = cut ?: return
+        val jump = seekTo
+        seekTo = null
+        if (jump == null && !moves) return
+        try {
+            val next = withContext(videoThread) {
+                val f = if (jump != null) from.at((jump * 1_000_000).toLong()) else from.next(((position + passed) * 1_000_000).toLong()) ?: from.at(0)
+                f?.let { applyCrop(it.picture, box) to it.time }
+            } ?: return
+            if (reader !== from || cut != box) return
+            frame = next.first
+            position = next.second / 1_000_000f
+        } catch (e: IOException) {
+            playing = false
+            message = e.message
+        }
     }
 
     /** One file at a time, so that a later change is never overwritten by an earlier one. */
@@ -435,26 +585,73 @@ class EditorViewModel @JvmOverloads constructor(
         }
     }
 
-    private suspend fun renderPreview(request: Request) {
-        val (w, h) = fitWithin(request.photo.width, request.photo.height, PREVIEW_EDGE)
+    private suspend fun renderPreview() {
+        val whole = cropped ?: return
+        val picture = source ?: return
+        val look = state
+        val loop = loopOf(look)
+        val (w, h) = fitWithin(picture.width, picture.height, if (moves) MOVING_EDGE else PREVIEW_EDGE)
+        val video = clip != null
+        val phase = loop?.let { (if (video) position else movedFor) / it.seconds % 1f } ?: 0f
+        videoDepth.time = (position * 1_000_000).toLong()
         try {
-            val drawn = withContext(Dispatchers.Default) { draw(request.photo, request.state, w, h) }
-            if (request.photo === cropped) {
+            val drawn = withContext(Dispatchers.Default) {
+                if (video || loop != null) drawMoment(picture, look, w, h, phase, if (video) videoDepth else finder) else draw(picture, look, w, h)
+            }
+            if (whole === cropped) {
                 preview = drawn
                 message = null
-                if (thumbnailsOf !== request.photo) makeThumbnails(request.photo)
+                if (thumbnailsOf !== whole) makeThumbnails(whole)
             }
         } catch (e: OutOfMemoryError) {
             message = "Not enough memory to draw the preview"
         } catch (e: RuntimeException) {
-            if (e is kotlinx.coroutines.CancellationException) throw e
+            if (e is CancellationException) throw e
             message = "The preview could not be drawn: ${e.message}"
         }
     }
 
-    fun export(scale: Int, format: Format) {
+    /** What can be saved of a look that moves or a video. */
+    fun clipKinds(): List<ClipKind> {
+        val video = clip
+        return if (video != null) ClipKind.entries.filter { it != ClipKind.GIF || video.seconds <= LONGEST_GIF } else if (loopOf(state) != null) ClipKind.entries else emptyList()
+    }
+
+    fun exportClip(kind: ClipKind) {
         val picture = cropped ?: return
-        if (exportState == ExportState.Working) return
+        val box = cut ?: return
+        val look = state
+        val video = clip
+        val loop = loopOf(look)
+        if (exportState.busy || video == null && loop == null) return
+        exportState = ExportState.Converting(0f)
+        clipJob = viewModelScope.launch {
+            try {
+                val depth = VideoDepth(finder)
+                val result = exportClip(getApplication(), kind, onPart = { part -> viewModelScope.launch { if (exportState is ExportState.Converting) exportState = ExportState.Converting(part) } }) {
+                    if (video != null) VideoSource(getApplication<Application>().assets, video.file, box) { frame, time, w, h ->
+                        depth.time = time
+                        drawMoment(frame, look, w, h, loop?.let { time / 1_000_000f / it.seconds % 1f } ?: 0f, depth)
+                    } else LoopSource(picture, loop!!, timesFor(loop, kind)) { phase, w, h -> drawMoment(picture, look, w, h, phase, finder) }
+                }
+                exportState = result.fold(
+                    onSuccess = { soundLost -> ExportState.Saved(kind.folder, if (soundLost) ", without its sound: this kind cannot be copied" else "") },
+                    onFailure = { ExportState.Failed("It could not be saved: ${if (it is OutOfMemoryError) "not enough memory" else it.message ?: "unknown error"}", null) },
+                )
+            } catch (e: CancellationException) {
+                exportState = ExportState.Idle
+                throw e
+            } finally {
+                ask()
+            }
+        }
+    }
+
+    fun stopExport() { clipJob?.cancel() }
+
+    fun export(scale: Int, format: Format) {
+        val picture = source ?: return
+        if (exportState.busy) return
         exportState = ExportState.Working
         viewModelScope.launch {
             val result = export(getApplication(), picture, state, scale, format, draw)
@@ -471,9 +668,9 @@ class EditorViewModel @JvmOverloads constructor(
 
     /** Saves the finished picture in a mock-up, 2160 pixels wide. */
     fun exportMockup(mockup: Mockup) {
-        val picture = cropped ?: return
+        val picture = source ?: return
         val look = state
-        if (exportState == ExportState.Working) return
+        if (exportState.busy) return
         exportState = ExportState.Working
         viewModelScope.launch {
             val result = exportPicture(getApplication(), Format.PNG) {
@@ -489,10 +686,10 @@ class EditorViewModel @JvmOverloads constructor(
 
     /** Saves the characters of a character style as a text file. */
     fun exportText(kind: TextKind, colours: TextColours) {
-        val picture = cropped ?: return
+        val picture = source ?: return
         val look = state
         val style = styleOf(look.styleId) as? CellStyle ?: return
-        if (exportState == ExportState.Working) return
+        if (exportState.busy) return
         exportState = ExportState.Working
         viewModelScope.launch {
             val result = try {
@@ -515,8 +712,11 @@ class EditorViewModel @JvmOverloads constructor(
 
     /** The result has been shown in the sheet and the sheet is closed; an export still running is kept. */
     fun exportSeen() {
-        if (exportState != ExportState.Working) exportState = ExportState.Idle
+        if (!exportState.busy) exportState = ExportState.Idle
     }
 
-    override fun onCleared() = renderer.close()
+    override fun onCleared() {
+        closeVideo()
+        renderer.close()
+    }
 }

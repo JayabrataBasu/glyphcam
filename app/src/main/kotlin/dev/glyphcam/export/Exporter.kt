@@ -70,7 +70,13 @@ private fun save(context: Context, picture: Bitmap, format: Format): Uri =
         if (!picture.compress(format.encoder, format.quality, it)) throw IOException("The picture could not be written")
     }
 
-private fun save(context: Context, collection: Uri, folder: String, extension: String, mime: String, write: (OutputStream) -> Unit): Uri {
+private fun save(context: Context, collection: Uri, folder: String, extension: String, mime: String, write: (OutputStream) -> Unit): Uri =
+    saveTo(context, collection, folder, extension, mime) { uri ->
+        (context.contentResolver.openOutputStream(uri) ?: throw IOException("The new file could not be opened")).use(write)
+    }
+
+/** Makes a file the phone's other apps see only once [write] has filled it, and removes it if that fails. */
+internal fun saveTo(context: Context, collection: Uri, folder: String, extension: String, mime: String, write: (Uri) -> Unit): Uri {
     val resolver = context.contentResolver
     val name = "glyphcam_" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss"))
     val uri = resolver.insert(
@@ -83,7 +89,7 @@ private fun save(context: Context, collection: Uri, folder: String, extension: S
         },
     ) ?: throw IOException("The phone did not accept a new file")
     try {
-        (resolver.openOutputStream(uri) ?: throw IOException("The new file could not be opened")).use(write)
+        write(uri)
         resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
         return uri
     } catch (e: Throwable) {

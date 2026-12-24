@@ -106,8 +106,11 @@ fun FlowPanel(vm: EditorViewModel, flow: Flow, onAdd: (Wire) -> Unit) {
         Pill("Leave flow", selected = false, onClick = vm::leaveFlow)
     }
     Net(flow, chosen, onChoose = { chosen = it }, onAdd = onAdd)
-    if (node == null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Panel).height(208.dp).padding(20.dp)) {
-        if (chosen == OUTPUT) Inputs(vm, flow, Wire(OUTPUT), "Shows")
+    if (chosen == OUTPUT) {
+        Inputs(vm, flow, Wire(OUTPUT), "Shows")
+        Spacer(Modifier.height(8.dp))
+        MotionPanel(vm)
+    } else if (node == null) Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(Panel).height(208.dp).padding(20.dp)) {
         Text(
             if (flow.nodes.size >= MOST_BOXES) "This flow is full: $MOST_BOXES boxes." else "Tap a box to change it. Tap a + to put something in between.",
             Modifier.padding(top = 10.dp), color = Muted, style = MaterialTheme.typography.bodyMedium,

@@ -65,7 +65,8 @@ val Forms = geometric("forms", "Forms") {
     listOf(
         amount("cell", "Cell Size", 12, 150, 41), pick("form", "Form", "Star", "Flower", "Ring", "Triangle", "Square", "Cross", "Mixed"),
         amount("size", "Form Size", 20, 200, 100), amount("byTone", "Size by Tone", 0, 100, 80), amount("turn", "Random Turn", 0, 100, 0),
-        color("paper", "Background", 0xFF050606), amount("photo", "Photo Behind", 0, 100, 0), variation(),
+        color("paper", "Background", 0xFF050606), amount("photo", "Photo Behind", 0, 100, 0),
+        variation { it.string("form") == "Mixed" || it.int("turn") > 0 },
     )
 }
 val Specimen = geometric("specimen", "Specimen") {

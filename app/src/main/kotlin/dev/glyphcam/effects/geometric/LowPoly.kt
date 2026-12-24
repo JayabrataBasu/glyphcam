@@ -130,7 +130,7 @@ private fun corners(photo: Picture, count: Int, bias: Double, seed: Int): Double
 /** The photo folded from flat triangles, each in the mean colour of what it covers. */
 fun lowPoly(photo: Picture, values: Values, seed: Int): Picture {
     val w = photo.width; val h = photo.height
-    val points = corners(photo, values.int("points"), values.int("bias") / 100.0, seed)
+    val points = corners(photo, values.int("points"), values.int("bias") / 100.0, seed * 1009 + values.int("seed"))
     val t = triangles(points)
     val n = points.size / 2
     val owner = IntArray(w * h) { -1 }

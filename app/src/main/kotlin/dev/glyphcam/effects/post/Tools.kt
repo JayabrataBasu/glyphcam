@@ -61,6 +61,27 @@ val DEPTH = EffectDescriptor("depth", "Depth", "Depth", listOf(
     Slider("fog", "Fog", "Depth", 0, 100, 0),
     ColorPick("fogColor", "Fog Color", "Depth", 0xFF000000.toInt()) { it.int("fog") > 0 },
     Slider("falloff", "Falloff", "Depth", 0, 100, 0),
+    Slider("parallax", "Parallax", "Motion", 0, 100, 40),
+    Slider("parallaxSpeed", "Speed", "Motion", 0, 100, 50) { it.int("parallax") > 0 },
+))
+
+private val Values.shimmers get() = string("type") == "Shimmer"
+
+/** Makes the style move. The options' order is the number `shaders/styles/motion.frag` sees. */
+val ANIMATION = EffectDescriptor("animation", "Motion", "Motion", listOf(
+    Choice("type", "Type", "Motion", listOf("Signature", "Shimmer"), "Signature"),
+    Slider("speed", "Speed", "Motion", 0, 7, 3),
+    Choice(
+        "preset", "Style", "Motion",
+        listOf("Wave", "Ripple In", "Pulse", "Cascade Right", "Cascade Left", "Cascade Down", "Cascade Up", "Diagonal Down", "Diagonal Up"), "Wave",
+    ) { !it.shimmers },
+    Slider("intensity", "Intensity", "Motion", 0, 100, 60) { !it.shimmers },
+    Choice(
+        "direction", "Direction", "Motion",
+        listOf("Right", "Left", "Down", "Up", "Down Right", "Down Left", "Up Right", "Up Left", "Scatter"), "Right",
+    ) { it.shimmers },
+    Slider("glint", "Glint", "Motion", 0, 100, 60) { it.shimmers },
+    Slider("randomness", "Randomness", "Motion", 0, 100, 50),
 ))
 
 /** Name on screen and file name. Files ending in -600 or -800 hold the heavier weights of fonts that have separate ones. */
@@ -105,4 +126,4 @@ val TEXT = EffectDescriptor("text", "Text", "Text", listOf(
 ))
 
 /** Everything that can be kept in a look beside its style. */
-val ADDITIONS: List<EffectDescriptor> = POST_EFFECTS.map { it.descriptor } + COLOR_SETTINGS + STYLE_BLUR.descriptor + LIGHTS.descriptor + MASK + DEPTH + TEXT
+val ADDITIONS: List<EffectDescriptor> = POST_EFFECTS.map { it.descriptor } + COLOR_SETTINGS + STYLE_BLUR.descriptor + LIGHTS.descriptor + MASK + DEPTH + ANIMATION + TEXT
