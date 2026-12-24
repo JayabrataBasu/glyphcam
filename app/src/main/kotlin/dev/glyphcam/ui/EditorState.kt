@@ -7,6 +7,9 @@ import dev.glyphcam.effects.post.ADDITIONS
 import dev.glyphcam.effects.post.MaskShape
 import dev.glyphcam.effects.post.decodeShapes
 import dev.glyphcam.effects.post.encodeShapes
+import dev.glyphcam.flow.Flow
+import dev.glyphcam.flow.decodeFlow
+import dev.glyphcam.flow.encodeFlow
 import org.json.JSONException
 import org.json.JSONObject
 
@@ -16,6 +19,8 @@ data class EditorState(
     /** Settings of everything switched on beside the style, by id: effects, Color, Blur, Lights, Mask and Text. */
     val effects: Map<String, Values> = emptyMap(),
     val mask: List<MaskShape> = emptyList(),
+    /** Boxes joined together; while there is one, it is drawn instead of everything above. */
+    val flow: Flow? = null,
 )
 
 private const val HISTORY_LIMIT = 50
@@ -58,6 +63,7 @@ fun encodeState(s: EditorState): String = JSONObject()
         for ((id, values) in s.effects) put(id, JSONObject().apply { values.all().forEach { (key, value) -> put(key, value) } })
     })
     .put("mask", encodeShapes(s.mask))
+    .putOpt("flow", s.flow?.let(::encodeFlow))
     .toString()
 
 private fun EffectDescriptor.read(saved: JSONObject): Values = settings.fold(defaults()) { values, setting ->
@@ -75,6 +81,7 @@ fun decodeState(json: String, registry: List<Style>): EditorState? = try {
             id, style.descriptor.read(settings), root.getInt("seed"),
             ADDITIONS.mapNotNull { effect -> effects.optJSONObject(effect.id)?.let { effect.id to effect.read(it) } }.toMap(),
             root.optJSONArray("mask")?.let(::decodeShapes) ?: emptyList(),
+            root.optJSONObject("flow")?.let(::decodeFlow),
         )
     }
 } catch (e: JSONException) {

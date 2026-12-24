@@ -10,8 +10,9 @@ import dev.glyphcam.effects.post.passesOf
 import dev.glyphcam.ui.EditorState
 import dev.glyphcam.ui.styleOf
 
-/** The whole pipeline: style, mask, depth, blur, lights, colour, effects and, last, the text. */
-fun drawLook(renderer: Renderer, assets: AssetManager, photo: Bitmap, state: EditorState, width: Int, height: Int, magnify: Float = 1f, finder: DepthFinder? = null): Bitmap {
+/** The whole picture: the look's flow, or else the pipeline of style, mask, depth, blur, lights, colour, effects and, last, the text. */
+fun drawLook(renderer: Renderer, assets: AssetManager, photo: Bitmap, state: EditorState, width: Int, height: Int, magnify: Float = 1f, finder: DepthFinder? = null, flows: FlowDrawer? = null): Bitmap {
+    state.flow?.let { return (flows ?: FlowDrawer(renderer, assets)).draw(photo, it, width, height) }
     val depth = state.effects[DEPTH.id]?.takeIf { it.int("fog") > 0 || it.int("falloff") > 0 }
         ?.let { v -> finder?.let { DepthLook(it.of(photo), v.int("fog"), v.color("fogColor"), v.int("falloff")) } }
     // Nothing painted yet: the style stays everywhere, or it would seem to have vanished.

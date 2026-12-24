@@ -21,6 +21,10 @@ import dev.glyphcam.effects.randomValues
 import dev.glyphcam.effects.post.MASK
 import dev.glyphcam.effects.post.MaskShape
 import dev.glyphcam.mockup.Mockup
+import dev.glyphcam.flow.Flow
+import dev.glyphcam.flow.Wire
+import dev.glyphcam.flow.flowOf
+import dev.glyphcam.render.FlowDrawer
 import dev.glyphcam.render.drawLook
 import dev.glyphcam.render.drawMockup
 import dev.glyphcam.export.Format
@@ -82,9 +86,10 @@ class EditorViewModel @JvmOverloads constructor(
 ) : AndroidViewModel(app) {
     private val renderer by lazy { Renderer(app.assets) }
     private val finder = DepthFinder(app.assets)
-    private val draw: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, finder = finder) }
+    private val flows by lazy { FlowDrawer(renderer, app.assets) }
+    private val draw: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, finder = finder, flows = flows) }
 
-    private val drawSmall: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, magnify = 3f, finder = finder) }
+    private val drawSmall: Draw = draw ?: { photo, s, w, h -> drawLook(renderer, app.assets, photo, s, w, h, magnify = 3f, finder = finder, flows = flows) }
 
     var screen by mutableStateOf(Screen.START)
         private set
@@ -340,8 +345,32 @@ class EditorViewModel @JvmOverloads constructor(
     /** A random style with random settings; effects, mask and text stay as they are. */
     fun surprise() {
         val style = (Registry.styles - styleOf(state.styleId)).random()
-        show(state.copy(styleId = style.descriptor.id, values = randomValues(style, Random.Default), seed = Random.nextInt(1, 10_000)))
+        show(state.copy(flow = null, styleId = style.descriptor.id, values = randomValues(style, Random.Default), seed = Random.nextInt(1, 10_000)))
         commit()
+    }
+
+    /** Turns the look into connected boxes. The look itself is kept for [leaveFlow]. */
+    fun startFlow() {
+        changeFlow(flowOf(state.styleId, state.values, state.seed, state.effects))
+        commit()
+    }
+
+    fun leaveFlow() {
+        show(state.copy(flow = null))
+        commit()
+    }
+
+    /** Call [commit] when the change is finished. */
+    fun changeFlow(flow: Flow) {
+        show(state.copy(flow = flow))
+        historyChanged()
+    }
+
+    fun addBox(wire: Wire, type: String) {
+        val flow = state.flow ?: return
+        // The connection may have gone while the list was open.
+        if (wire !in flow.wires()) return
+        flow.insert(wire, type)?.let { changeFlow(it.first); commit() }
     }
 
     /** The style's next ready-made variant. */

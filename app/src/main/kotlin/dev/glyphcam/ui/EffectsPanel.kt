@@ -52,7 +52,7 @@ import dev.glyphcam.effects.post.withoutLight
 import kotlin.math.roundToInt
 
 enum class Tool(val label: String) {
-    STYLE("Style"), LOOKS("Looks"), EFFECTS("Effects"), COLOR("Color"), BLUR("Blur"), LIGHTS("Lights"), MASK("Mask"), DEPTH("Depth"), TEXT("Text"),
+    STYLE("Style"), LOOKS("Looks"), EFFECTS("Effects"), COLOR("Color"), BLUR("Blur"), LIGHTS("Lights"), MASK("Mask"), DEPTH("Depth"), TEXT("Text"), FLOW("Flow"),
 }
 
 /** What the lower half of the editor is for. */
@@ -71,7 +71,7 @@ fun ToolTabs(tool: Tool, onSelect: (Tool) -> Unit) {
 /** The settings of the chosen tool. [effect] is the one shown under Effects. */
 @Composable
 fun ToolPanel(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, onAllStyles: () -> Unit, onEffect: (String) -> Unit) {
-    if (tool != Tool.STYLE && tool != Tool.EFFECTS && tool != Tool.LOOKS) Spacer(Modifier.height(10.dp))
+    if (tool != Tool.STYLE && tool != Tool.EFFECTS && tool != Tool.LOOKS && tool != Tool.FLOW) Spacer(Modifier.height(10.dp))
     when (tool) {
         Tool.STYLE -> {
             StyleStrip(vm.state.styleId, vm.thumbnails, onAllStyles, vm::chooseStyle)
@@ -80,6 +80,7 @@ fun ToolPanel(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, onAllSt
             }
         }
         Tool.LOOKS -> LooksPanel(vm)
+        Tool.FLOW -> FlowStart(vm)
         Tool.EFFECTS -> {
             EffectStrip(vm, effect.id, onEffect)
             Switched(vm, effect)
@@ -172,7 +173,7 @@ private fun EffectStrip(vm: EditorViewModel, shownId: String, onShow: (String) -
 }
 
 /** Whether [tool] works on the picture itself, so that a finger there does not zoom. */
-fun touchesPicture(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor): Boolean = when (tool) {
+fun touchesPicture(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor): Boolean = if (vm.state.flow != null) false else when (tool) {
     Tool.LIGHTS, Tool.MASK, Tool.TEXT -> true
     Tool.EFFECTS -> effect.id in vm.state.effects && effect.settings.any { it.id == "x" && it.visibleWhen(vm.settingsOf(effect)) }
     Tool.STYLE -> vm.state.values.has("x")

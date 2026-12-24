@@ -38,6 +38,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.glyphcam.effects.post.POST_EFFECTS
 import dev.glyphcam.export.canBeText
+import dev.glyphcam.flow.Wire
+import dev.glyphcam.flow.styleBox
 
 @Composable
 fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
@@ -45,11 +47,13 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
     var saving by rememberSaveable { mutableStateOf(false) }
     var browsing by rememberSaveable { mutableStateOf(false) }
     var framing by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf<Pair<Int, Boolean>?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
     var tool by rememberSaveable { mutableStateOf(Tool.STYLE) }
     var effectId by rememberSaveable { mutableStateOf(POST_EFFECTS.firstOrNull { it.descriptor.id in vm.state.effects }?.descriptor?.id ?: "blur") }
     val effect = POST_EFFECTS.first { it.descriptor.id == effectId }.descriptor
     BackHandler(onBack = vm::back)
-    if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, if (canBeText(styleOf(vm.state.styleId))) vm::exportText else null, onClose = { saving = false; vm.exportSeen() })
+    if (saving) ExportSheet(cropped.width, cropped.height, vm.exportState, vm::export, if (vm.state.flow == null && canBeText(styleOf(vm.state.styleId))) vm::exportText else null, onClose = { saving = false; vm.exportSeen() })
 
     Column(Modifier.fillMaxSize().safeDrawingPadding().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -90,11 +94,23 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
                 color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center,
             )
         }
-        ToolTabs(tool) { tool = it }
-        ToolPanel(vm, tool, effect, onAllStyles = { browsing = true }) { effectId = it }
+        val flow = vm.state.flow
+        if (flow != null) FlowPanel(vm, flow) { adding = it.to to it.over } else {
+            ToolTabs(tool) { tool = it }
+            ToolPanel(vm, tool, effect, onAllStyles = { browsing = true }) { effectId = it }
+        }
     }
     val preview = vm.preview
     if (framing && preview != null) MockupBrowser(preview, vm.exportState, vm::exportMockup, vm::exportSeen) { framing = false; vm.exportSeen() }
+    adding?.let { (to, over) ->
+        val add = { type: String ->
+            vm.addBox(Wire(to, over), type)
+            adding = null
+            choosing = false
+        }
+        if (!choosing) FlowAdd(onStyle = { choosing = true }, onAdd = add, onClose = { adding = null })
+        else StyleBrowser("", vm.thumbnails, vm.kept.favourites, onFavourite = vm::favourite, onClose = { choosing = false }, onSelect = { add(styleBox(it)) })
+    }
     if (browsing) StyleBrowser(
         vm.state.styleId, vm.thumbnails, vm.kept.favourites, onFavourite = vm::favourite, onClose = { browsing = false },
         onSelect = { vm.chooseStyle(it); browsing = false },
