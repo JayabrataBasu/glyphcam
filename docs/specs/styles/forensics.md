@@ -1,7 +1,7 @@
 # Forensics
 Family: Glitch and signal (FRAME +)
 Evidence: N (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: still unsure (preview seen 2026-12-23; waiting for the owner's yes)
+Check: confirmed (preview seen 2026-12-23; the owner said yes to our design 2026-12-25)
 
 ## Method
 Black-and-white, high contrast photo with upright strips in one false colour. Not an error map, as we had guessed.

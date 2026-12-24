@@ -18,9 +18,11 @@ class RegistryTest {
             "lens", "frostedglass", "stainedglass", "shatter", "vitrine", "glassorb", "flutedglass",
             "waves", "oilpaint", "watercolor", "chrome", "thinfilm", "marble", "molten", "crystallize", "emboss", "oilpool", "anodized",
             "lowpoly", "droste", "truchet", "isoextrude", "flowfield", "topography", "neongrid",
+            "smudge", "forensics", "beacon", "lattice", "forms", "specimen", "schematic",
+            "crossreeded", "hammered", "diamondglass", "hexagonglass", "rippleglass", "icecrackle", "chevronprism", "seedybubbles", "glasspixel", "jello",
         ),
         Registry.styles.map { it.descriptor.id }.toSet(),
     )
 
-    @Test fun idsAreUnique() = assertEquals(89, Registry.styles.size)
+    @Test fun idsAreUnique() = assertEquals(106, Registry.styles.size)
 }

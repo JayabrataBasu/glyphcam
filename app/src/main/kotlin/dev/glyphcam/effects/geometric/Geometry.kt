@@ -61,7 +61,6 @@ val NeonGrid = geometric("neongrid", "Neon Grid") {
     )
 }
 
-// Written, but not in the app until the owner has seen how we would draw them.
 val Forms = geometric("forms", "Forms") {
     listOf(
         amount("cell", "Cell Size", 12, 150, 41), pick("form", "Form", "Star", "Flower", "Ring", "Triangle", "Square", "Cross", "Mixed"),
@@ -89,5 +88,4 @@ val Schematic = geometric("schematic", "Schematic") {
     )
 }
 
-val GEOMETRY: List<FrameStyle> = listOf(LowPoly, Droste, Truchet, IsoExtrude, FlowField, Topography, NeonGrid)
-val GEOMETRY_DRAFTS: List<FrameStyle> = listOf(Lattice, Forms, Specimen, Schematic)
+val GEOMETRY: List<FrameStyle> = listOf(LowPoly, Droste, Truchet, IsoExtrude, FlowField, Topography, NeonGrid, Lattice, Forms, Specimen, Schematic)

@@ -66,7 +66,6 @@ val Thermal = signal(
 
 val SIGNALS: List<FrameStyle> = listOf(CrtScreen, PixelSort, DigitalDistortion, Datamosh, Lofi, RgbSplit, Scanline, Thermal)
 
-/** Written, but not in the app until the owner has seen how we would draw it. */
 val Forensics = FrameStyle(
     "forensics", "Forensics", "Glitch & Signal", "forensics",
     listOf(

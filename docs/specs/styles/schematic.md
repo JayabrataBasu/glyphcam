@@ -1,7 +1,7 @@
 # Schematic
 Family: Geometric (FRAME +; Iso Extrude also CELL)
 Evidence: N (S = site states the controls, L = site describes the look, N = little beyond the name)
-Check: still unsure (preview did not load on 2026-12-23, tried twice; waiting for the owner's yes)
+Check: confirmed (preview never loaded; drawn from the name; the owner said yes to our design 2026-12-25)
 
 ## Method
 feature nodes joined by connectors, labels

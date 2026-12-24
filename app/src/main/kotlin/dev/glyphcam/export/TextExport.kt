@@ -4,6 +4,7 @@ import dev.glyphcam.cells.Marks
 import dev.glyphcam.cells.Shape
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.character.AsciiStudio
+import dev.glyphcam.effects.character.Beacon
 import dev.glyphcam.effects.character.Block
 import dev.glyphcam.effects.character.Braille
 import dev.glyphcam.effects.character.Characters
@@ -28,7 +29,7 @@ enum class TextKind(val label: String, val extension: String, val mime: String) 
 /** COMPACT rounds colours so that neighbours can share one, which makes the file several times smaller. */
 enum class TextColours(val label: String) { EXACT("Exact colours"), COMPACT("Compact"), ONE("One colour") }
 
-private val TEXT_STYLES = setOf<Style>(Characters, AsciiStudio, Keycap, Block, Dots, Mixed, Braille, Cross, Diamond, Lines, Diagonal)
+private val TEXT_STYLES = setOf<Style>(Characters, AsciiStudio, Beacon, Keycap, Block, Dots, Mixed, Braille, Cross, Diamond, Lines, Diagonal)
 
 /** Styles made of marks that also exist as characters. */
 fun canBeText(style: Style) = style in TEXT_STYLES

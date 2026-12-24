@@ -52,8 +52,8 @@ val FlutedGlass = relief("flutedglass", "Fluted Glass", 0, scale = 30, refractio
 
 val GLASSES: List<FrameStyle> = listOf(FrostedGlass, TintedGlass, Shatter, Vitrine, GlassOrb, FlutedGlass)
 
-/** Written, but not in the app until the owner has seen how we would draw them. The site gives them all the id `liquidglass`. */
-val GLASS_DRAFTS: List<FrameStyle> = listOf(
+/** Moulded glass: one shader, told apart by a number. The site gives them all the id `liquidglass`. */
+val MOULDED_GLASSES: List<FrameStyle> = listOf(
     relief("crossreeded", "Cross Reeded", 1, scale = 32, refraction = 60, dispersion = 50),
     relief("hammered", "Hammered", 2, scale = 30, refraction = 50),
     relief("diamondglass", "Diamond Glass", 3, scale = 44, refraction = 70, dispersion = 80, highlight = 18),

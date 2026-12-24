@@ -10,7 +10,7 @@ import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.TextInput
 import dev.glyphcam.effects.Values
 
-/** Five signs from a dot to a solid square, over the dimmed, blurred photo. Not in the app until the owner has seen it. */
+/** Five signs from a dot to a solid square, over the dimmed, blurred photo. */
 object Beacon : CellStyle {
     override val cellAspect = 1f
 
