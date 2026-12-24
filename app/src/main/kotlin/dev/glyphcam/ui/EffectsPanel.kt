@@ -22,6 +22,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,7 +34,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import dev.glyphcam.effects.EffectDescriptor
+import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.Variant
+import dev.glyphcam.effects.variantsOf
 import dev.glyphcam.effects.post.COLOR_SETTINGS
 import dev.glyphcam.effects.post.DEPTH
 import dev.glyphcam.effects.post.LIGHTS
@@ -70,7 +75,9 @@ fun ToolPanel(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, onAllSt
     when (tool) {
         Tool.STYLE -> {
             StyleStrip(vm.state.styleId, vm.thumbnails, onAllStyles, vm::chooseStyle)
-            SettingsPanel(styleOf(vm.state.styleId).descriptor, vm.state.values, onChange = vm::edit, onDone = vm::commit)
+            SettingsPanel(styleOf(vm.state.styleId).descriptor, vm.state.values, onChange = vm::edit, onDone = vm::commit) {
+                VariantRow(styleOf(vm.state.styleId), vm.state.values, vm::useValues)
+            }
         }
         Tool.LOOKS -> LooksPanel(vm)
         Tool.EFFECTS -> {
@@ -93,6 +100,18 @@ fun ToolPanel(vm: EditorViewModel, tool: Tool, effect: EffectDescriptor, onAllSt
         }
         Tool.DEPTH -> Switched(vm, DEPTH, hint = "Fog hides what is far away. Falloff weakens the style there.")
         Tool.TEXT -> Switched(vm, TEXT, hint = "Drag the picture to move the words.")
+    }
+}
+
+/** The style as it comes and its ready-made variants. */
+@Composable
+fun VariantRow(style: Style, values: Values, onUse: (Values) -> Unit) {
+    val all = remember(style) { listOf(Variant("Original", style.descriptor.defaults())) + variantsOf(style) }
+    key(style) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) { for (variant in all) Pill(variant.name, variant.values == values, onClick = { onUse(variant.values) }) }
     }
 }
 

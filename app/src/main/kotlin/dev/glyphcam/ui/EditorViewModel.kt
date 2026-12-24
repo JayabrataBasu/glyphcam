@@ -16,6 +16,7 @@ import dev.glyphcam.effects.EffectDescriptor
 import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.Style
 import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.nextVariant
 import dev.glyphcam.effects.randomValues
 import dev.glyphcam.effects.post.MASK
 import dev.glyphcam.effects.post.MaskShape
@@ -340,6 +341,15 @@ class EditorViewModel @JvmOverloads constructor(
     fun surprise() {
         val style = (Registry.styles - styleOf(state.styleId)).random()
         show(state.copy(styleId = style.descriptor.id, values = randomValues(style, Random.Default), seed = Random.nextInt(1, 10_000)))
+        commit()
+    }
+
+    /** The style's next ready-made variant. */
+    fun restyle() = useValues(nextVariant(styleOf(state.styleId), state.values))
+
+    /** Other settings for the same style. */
+    fun useValues(values: Values) {
+        show(state.copy(values = values))
         commit()
     }
 

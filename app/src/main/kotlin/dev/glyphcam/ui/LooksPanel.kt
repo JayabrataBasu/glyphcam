@@ -59,6 +59,7 @@ fun LooksPanel(vm: EditorViewModel) {
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
             Pill("Surprise me", selected = true, onClick = vm::surprise)
             Pill("Vary this style", selected = false, onClick = vm::vary)
+            Pill("Restyle", selected = false, onClick = vm::restyle)
             Pill("Reset", selected = false, onClick = vm::reset)
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), Arrangement.spacedBy(8.dp)) {
