@@ -29,18 +29,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +64,7 @@ import dev.glyphcam.flow.SOURCE
 import dev.glyphcam.flow.Wire
 import dev.glyphcam.flow.descriptorOf
 import dev.glyphcam.flow.effectBox
+import kotlinx.coroutines.launch
 
 private val BOX_W = 104.dp
 private val BOX_H = 46.dp
@@ -158,7 +162,19 @@ private fun Net(flow: Flow, chosen: Int, onChoose: (Int) -> Unit, onAdd: (Wire) 
     val places = remember(flow) { flow.places() }
     val wide = EDGE * 2 + STEP_X * places.values.maxOf { it.column } + BOX_W
     val high = EDGE * 2 + STEP_Y * places.values.maxOf { it.row } + BOX_H
-    Box(Modifier.fillMaxWidth().height(148.dp).background(Ink).verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState())) {
+    val down = rememberScrollState()
+    val sideways = rememberScrollState()
+    val density = LocalDensity.current
+    // The chosen box moves to the middle, so that a new one is never out of sight.
+    LaunchedEffect(chosen, places) {
+        val place = places[chosen] ?: return@LaunchedEffect
+        withFrameNanos {} // the drawing first gets its new size
+        withFrameNanos {}
+        val (x, y) = with(density) { (left(place) + BOX_W / 2).roundToPx() to (top(place) + BOX_H / 2).roundToPx() }
+        launch { down.animateScrollTo((y - down.viewportSize / 2).coerceAtLeast(0)) }
+        sideways.animateScrollTo((x - sideways.viewportSize / 2).coerceAtLeast(0))
+    }
+    Box(Modifier.fillMaxWidth().height(148.dp).background(Ink).verticalScroll(down).horizontalScroll(sideways)) {
         Box(Modifier.size(wide, high)) {
             Canvas(Modifier.fillMaxSize()) {
                 for (wire in flow.wires()) {

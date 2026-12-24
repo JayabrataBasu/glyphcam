@@ -43,7 +43,10 @@ class PicturesTest {
         val renderer = Renderer(context.assets)
         val scene = testScene()
         for (style in Registry.styles) for (backdrop in listOf("Blurred Image", "Solid Black")) {
-            val out = renderer.render(scene, style, style.descriptor.defaults().with("backdrop", backdrop), 1080, 1440)
+            val values = style.descriptor.defaults()
+            // A style without a backdrop is saved once.
+            val chosen = if (values.has("backdrop")) values.with("backdrop", backdrop) else if (backdrop == "Solid Black") values else continue
+            val out = renderer.render(scene, style, chosen, 1080, 1440)
             File(folder, "${style.descriptor.id}-${backdrop.first()}.png").outputStream()
                 .use { out.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }

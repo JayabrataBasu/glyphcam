@@ -14,7 +14,7 @@ private const val OFF = "Off"
 private fun Values.blurIs(vararg types: String) = string("type") in types
 
 /** Blurs the styled picture before lights, colour and effects. */
-val STYLE_BLUR = FrameStyle("styleblur", "Blur", "Blur", "style_blur", listOf(
+val STYLE_BLUR = FrameStyle("styleblur", "Style Blur", "Blur", "style_blur", listOf(
     Choice("type", "Type", "Blur", listOf(OFF, "Gaussian", "Lens", "Tilt-Shift", "Directional", "Radial", "Zoom", "Glassy", "Perspective", "Progressive"), OFF),
     Slider("amount", "Amount", "Blur", 0, 100, 35) { !it.blurIs(OFF) },
     Slider("angle", "Angle", "Blur", 0, 360, 0) { it.blurIs("Directional", "Tilt-Shift", "Perspective", "Progressive") },

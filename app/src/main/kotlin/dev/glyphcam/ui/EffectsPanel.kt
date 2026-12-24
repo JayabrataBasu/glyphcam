@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -22,12 +24,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -62,10 +66,15 @@ fun ToolTabs(tool: Tool, onSelect: (Tool) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 8.dp),
     ) {
-        for (one in Tool.entries) Box(
-            Modifier.clip(CircleShape).clickable(role = Role.Tab) { onSelect(one) }.semantics { selected = one == tool }
-                .background(if (one == tool) Raised else Ink).padding(horizontal = 15.dp, vertical = 9.dp),
-        ) { Text(one.label, color = if (one == tool) Paper else Muted, style = MaterialTheme.typography.labelLarge) }
+        for (one in Tool.entries) key(one) {
+            val place = remember { BringIntoViewRequester() }
+            // The row follows the choice, and a little beyond, to show that there is more.
+            LaunchedEffect(tool) { if (one == tool) place.bringIntoView(Rect(-160f, 0f, 420f, 1f)) }
+            Box(
+                Modifier.bringIntoViewRequester(place).clip(CircleShape).clickable(role = Role.Tab) { onSelect(one) }.semantics { selected = one == tool }
+                    .background(if (one == tool) Raised else Ink).padding(horizontal = 15.dp, vertical = 9.dp),
+            ) { Text(one.label, color = if (one == tool) Paper else Muted, style = MaterialTheme.typography.labelLarge) }
+        }
     }
 }
 

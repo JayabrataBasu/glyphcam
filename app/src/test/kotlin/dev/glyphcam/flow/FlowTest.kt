@@ -14,6 +14,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FlowTest {
+    @Test fun `no two effects that can be added have the same name`() =
+        assertEquals(emptyList<String>(), ADDABLE_EFFECTS.groupBy { it.name }.filterValues { it.size > 1 }.keys.toList())
+
     private fun Flow.with(wire: Wire, type: String) = insert(wire, type)!!.first
     private fun Flow.words() = run("photo") { n, from, over -> if (over == null) "${n.name}($from)" else "${n.name}($from, $over)" }
 
