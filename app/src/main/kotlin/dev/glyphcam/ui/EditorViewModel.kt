@@ -19,13 +19,16 @@ import dev.glyphcam.effects.Values
 import dev.glyphcam.effects.randomValues
 import dev.glyphcam.effects.post.MASK
 import dev.glyphcam.effects.post.MaskShape
+import dev.glyphcam.mockup.Mockup
 import dev.glyphcam.render.drawLook
+import dev.glyphcam.render.drawMockup
 import dev.glyphcam.export.Format
 import dev.glyphcam.export.FOLDER
 import dev.glyphcam.export.TEXT_FOLDER
 import dev.glyphcam.export.TextColours
 import dev.glyphcam.export.TextKind
 import dev.glyphcam.export.export
+import dev.glyphcam.export.exportPicture
 import dev.glyphcam.export.exportText
 import dev.glyphcam.export.textExport
 import dev.glyphcam.export.exportSize
@@ -62,6 +65,8 @@ private const val THUMBNAIL_EDGE = 320
 
 /** Larger marks than usual, or they would be lost in so small a picture. */
 private const val THUMBNAIL_SIZE = 44
+
+private const val MOCKUP_WIDTH = 2160
 
 private const val PHOTO = "photo"
 private const val CROP = "crop"
@@ -421,6 +426,24 @@ class EditorViewModel @JvmOverloads constructor(
                     val reason = if (it is OutOfMemoryError) "not enough memory" else it.message ?: "unknown error"
                     ExportState.Failed("$w × $h could not be saved: $reason", (scale - 1).takeIf { s -> s >= 1 })
                 },
+            )
+        }
+    }
+
+    /** Saves the finished picture in a mock-up, 2160 pixels wide. */
+    fun exportMockup(mockup: Mockup) {
+        val picture = cropped ?: return
+        val look = state
+        if (exportState == ExportState.Working) return
+        exportState = ExportState.Working
+        viewModelScope.launch {
+            val result = exportPicture(getApplication(), Format.PNG) {
+                val (w, h) = exportSize(picture.width, picture.height, 1)
+                drawMockup(getApplication<Application>().assets, mockup, draw(picture, look, w, h), MOCKUP_WIDTH)
+            }
+            exportState = result.fold(
+                onSuccess = { ExportState.Saved(FOLDER) },
+                onFailure = { ExportState.Failed("The mock-up could not be saved: ${if (it is OutOfMemoryError) "not enough memory" else it.message}", null) },
             )
         }
     }

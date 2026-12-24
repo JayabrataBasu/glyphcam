@@ -18,6 +18,7 @@ object Icons {
     val Gallery = icon("M4 5 H20 V19 H4 Z M4 16 L9 11 L13 15 L15.5 12.5 L20 17 M16.5 8.8 V8.81")
     val Rotate = icon("M19 12 A7 7 0 1 1 16.5 6.6 M17 3 V7 H13")
     val Flip = icon("M4 9 H18 L14.5 5.5 M20 15 H6 L9.5 18.5")
+    val Frame = icon("M4 4 H20 V20 H4 Z M8 8 H16 V16 H8 Z")
     val Save = icon("M12 4 V15 M7.5 10.5 L12 15 L16.5 10.5 M5 19.5 H19")
 
     private const val STAR = "M12 3.8 L14.5 9.2 L20.4 9.9 L16 13.9 L17.2 19.8 L12 16.8 L6.8 19.8 L8 13.9 L3.6 9.9 L9.5 9.2 Z"

@@ -44,6 +44,7 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
     var comparing by remember { mutableStateOf(false) }
     var saving by rememberSaveable { mutableStateOf(false) }
     var browsing by rememberSaveable { mutableStateOf(false) }
+    var framing by rememberSaveable { mutableStateOf(false) }
     var tool by rememberSaveable { mutableStateOf(Tool.STYLE) }
     var effectId by rememberSaveable { mutableStateOf(POST_EFFECTS.firstOrNull { it.descriptor.id in vm.state.effects }?.descriptor?.id ?: "blur") }
     val effect = POST_EFFECTS.first { it.descriptor.id == effectId }.descriptor
@@ -66,6 +67,7 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
                 },
                 contentAlignment = Alignment.Center,
             ) { Icon(Icons.Compare, "Hold to see the original", Modifier.size(24.dp), tint = if (comparing) Amber else Paper) }
+            IconAction(Icons.Frame, "Mock-ups", vm.preview != null) { vm.exportSeen(); framing = true }
             Spacer(Modifier.weight(1f))
             Pill("Save", selected = true, onClick = { saving = true })
             Spacer(Modifier.width(8.dp))
@@ -76,7 +78,7 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
             if (shown == null) CircularProgressIndicator() else ZoomableImage(shown, resetKey = cropped to touching)
             if (shown != null && touching && !comparing) ToolOverlay(vm, tool, effect, cropped.width, cropped.height)
         }
-        exportNotice(vm.exportState, saving)?.let {
+        exportNotice(vm.exportState, saving || framing)?.let {
             Text(
                 it, Modifier.fillMaxWidth().padding(8.dp), textAlign = TextAlign.Center,
                 color = if (vm.exportState is ExportState.Failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
@@ -91,6 +93,8 @@ fun EditorScreen(vm: EditorViewModel, cropped: Bitmap) {
         ToolTabs(tool) { tool = it }
         ToolPanel(vm, tool, effect, onAllStyles = { browsing = true }) { effectId = it }
     }
+    val preview = vm.preview
+    if (framing && preview != null) MockupBrowser(preview, vm.exportState, vm::exportMockup, vm::exportSeen) { framing = false; vm.exportSeen() }
     if (browsing) StyleBrowser(
         vm.state.styleId, vm.thumbnails, vm.kept.favourites, onFavourite = vm::favourite, onClose = { browsing = false },
         onSelect = { vm.chooseStyle(it); browsing = false },

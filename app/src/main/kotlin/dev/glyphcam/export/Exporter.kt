@@ -34,10 +34,15 @@ fun exportSize(cropW: Int, cropH: Int, scale: Int): Pair<Int, Int> {
 /** Draws the picture at full size and saves it to the gallery. Nothing is left behind if it fails. */
 suspend fun export(
     context: Context, photo: Bitmap, state: EditorState, scale: Int, format: Format, draw: Draw,
-): Result<Uri> = withContext(Dispatchers.IO) {
+): Result<Uri> {
+    val (w, h) = exportSize(photo.width, photo.height, scale)
+    return exportPicture(context, format) { draw(photo, state, w, h) }
+}
+
+/** Saves what [make] draws to the gallery. */
+suspend fun exportPicture(context: Context, format: Format, make: () -> Bitmap): Result<Uri> = withContext(Dispatchers.IO) {
     try {
-        val (w, h) = exportSize(photo.width, photo.height, scale)
-        Result.success(save(context, draw(photo, state, w, h), format))
+        Result.success(save(context, make(), format))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
