@@ -16,7 +16,7 @@ Pinch, Spherize: amount -150..150 (50), radius 10..150 (70), centre 0..100. Twir
 Ripple: amount (30), ridges 1..20 (5), radius, centre. Polar: [to/from], rotation 0..100. Shear: -100..100 (30), period 25..300 (120). Fragment: offset 1..40 (10), copies 2..8 (4).
 
 ### Extras
-- **Flow:** nodes Source, Style, Effect, Adjust, Output; one linear chain plus a blend node; same registry, saved with looks.
+- **Flow:** nodes Source, Style, Effect, Adjust, Output; one linear chain plus a blend node; same registry, saved with looks. Built 2026-12-25: any net without circles works, up to 24 boxes; Adjust is the Color box.
 - **Mock-ups:** our own original layouts (posters, phone screens, social, print, web), about 47, each a template with one image slot.
 - **Random looks:** Inspire = random style and settings on your photo; Restyle = next preset; Shuffle = same look on the next gallery photo. No site sample images.
 - **Text export:** Text, HTML, SVG, JSON, Markdown for character styles; exact, compact or one-colour.

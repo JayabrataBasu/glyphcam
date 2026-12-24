@@ -22,6 +22,15 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    buildTypes {
+        release {
+            // For the owner's own phone: the same key as debug, so that either replaces the other and nothing is lost.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+    // -PtestBuildType=release runs the phone tests on the fast build.
+    testBuildType = providers.gradleProperty("testBuildType").getOrElse("debug")
+
     androidResources {
         noCompress += "tflite" // read straight from the app file
     }

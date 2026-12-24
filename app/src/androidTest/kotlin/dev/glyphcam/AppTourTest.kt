@@ -5,11 +5,13 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
+import android.view.accessibility.AccessibilityNodeInfo
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.glyphcam.effects.Registry
+import dev.glyphcam.effects.post.ANIMATION
 import dev.glyphcam.photo.CropBox
 import dev.glyphcam.ui.EditorViewModel
 import dev.glyphcam.ui.Screen
@@ -89,6 +91,44 @@ class AppTourTest {
             app.recreate()
             app.waitFor("the preview after a restart") { it.preview != null && it.screen == Screen.EDIT }
             assertEquals(22, app.vm { it.state.values.int("size") })
+        }
+    }
+
+    /** Presses what is called [name] on the screen, scrolling rows sideways until it is there. */
+    private fun press(name: String) {
+        fun all(n: AccessibilityNodeInfo?): List<AccessibilityNodeInfo> = if (n == null) emptyList() else listOf(n) + (0 until n.childCount).flatMap { all(n.getChild(it)) }
+        val end = System.currentTimeMillis() + 8000
+        while (System.currentTimeMillis() < end) {
+            instrumentation.waitForIdleSync()
+            var node = all(instrumentation.uiAutomation.rootInActiveWindow).firstOrNull { (it.text?.toString() == name || it.contentDescription?.toString() == name) && it.isVisibleToUser }
+            while (node != null && !node.isClickable) node = node.parent
+            if (node != null && node.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { Thread.sleep(500); return }
+            Thread.sleep(100)
+        }
+        throw AssertionError("nothing called $name on the screen")
+    }
+
+    @Test fun everyTool() {
+        val file = File(context.cacheDir, "tour.png")
+        file.outputStream().use { testScene().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        ActivityScenario.launch(MainActivity::class.java).use { app ->
+            app.vm { it.open(Uri.fromFile(file)) }
+            app.waitFor("the crop screen") { it.screen == Screen.CROP }
+            app.vm { it.crop(CropBox(0, 0, 1200, 1500, 0)) }
+            app.waitFor("a preview") { it.preview != null }
+            app.vm { it.chooseStyle("halftone") }
+            press("Style"); screenshot("t0-variants")
+            for (tool in listOf("Looks", "Effects", "Color", "Blur", "Lights", "Mask", "Depth", "Text", "Motion")) { press(tool); screenshot("t1-$tool") }
+            app.vm { it.switchEffect(ANIMATION, true) }
+            screenshot("t2-moving")
+            press("Save"); press("Video"); screenshot("t3-save"); instrumentation.uiAutomation.performGlobalAction(1)
+            Thread.sleep(700)
+            press("Mock-ups"); screenshot("t4-mockups"); instrumentation.uiAutomation.performGlobalAction(1)
+            Thread.sleep(700)
+            app.vm { it.switchEffect(ANIMATION, false) }
+            press("Flow"); screenshot("t5-flow"); press("Start from this look"); screenshot("t6-started")
+            press("Add before Result"); screenshot("t7-add"); press("Blend with the photo"); screenshot("t8-blend")
+            press("Result"); screenshot("t9-result")
         }
     }
 }

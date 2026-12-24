@@ -50,6 +50,10 @@ class Renderer(private val assets: AssetManager) {
         private var grid: CellGrid? = null
         private var gridFor: GridSpec? = null
 
+        /** The marks of a look in motion, before they are moved. */
+        var plan: Pair<GridSpec, Marks>? = null
+        var planFor: List<Any>? = null
+
         /** [spec] was made for [outW] x [outH]. Rectangles can be measured several times finer than the marks. */
         fun cells(spec: GridSpec, finerX: Int, finerY: Int, outW: Int, outH: Int): CellGrid {
             val wanted = if (spec.layout is RectLayout) spec.copy(cols = spec.cols * finerX, rows = spec.rows * finerY) else spec
@@ -73,7 +77,12 @@ class Renderer(private val assets: AssetManager) {
         val loaded = load(photo)
         val draw: (Target, Int, Int) -> Unit = when (style) {
             is CellStyle -> {
-                val (spec, marks) = plan(loaded, style, values, outW, outH, seed)
+                val (spec, marks) = if (motion == null) plan(loaded, style, values, outW, outH, seed) else {
+                    // Only the motion changes from one moment to the next.
+                    val wanted = listOf(style, values, outW, outH, seed)
+                    val plan = loaded.plan?.takeIf { loaded.planFor == wanted } ?: plan(loaded, style, values, outW, outH, seed).also { loaded.plan = it; loaded.planFor = wanted }
+                    plan.first to plan.second.toMove()
+                }
                 if (depth != null) shrinkFar(marks, depth.depth, depth.falloff)
                 if (motion != null) animate(marks, motion, outH.toFloat() / outW, seed)
                 tools.marks.load(marks, spec, tools.backdrop.prepare(loaded.texture, values, outW), values, outW, outH)
