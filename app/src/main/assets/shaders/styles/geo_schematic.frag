@@ -1,8 +1,11 @@
 uniform float u_cell;
 uniform float u_node;
+uniform int u_lines;                 // 0 web, 1 wiring
+uniform float u_soft;
 uniform float u_links;
 uniform float u_width;
 uniform int u_labels;
+uniform float u_ownColor;
 uniform vec3 u_inkColor;
 uniform float u_dim;
 uniform float u_seed;
@@ -20,16 +23,39 @@ vec3 part(vec2 id, int use) {
     vec3 best = vec3(0.0);
     for (int k = 0; k < 5; k++) {
         vec2 at = (id + 0.15 + 0.7 * vec2(rnd(id * 8.0 + float(k), use), rnd(id * 8.0 + float(k), use + 1))) * u_cell;
-        float e = edge(at, 10.0) + 0.01;
+        float e = u_lines == 0 ? luma(pic(at, 8.0)) + 0.01 : edge(at, 10.0) + 0.01;
         if (e > best.z) best = vec3(at, e);
     }
     return best;
 }
 
+// Small lights where the photo is bright, joined by fine straight threads.
+vec4 web(vec2 p, int use) {
+    vec3 c = soft(p, 0.5 * u_soft);
+    c = mix(c, vec3(luma(c)) * vec3(0.10, 0.16, 0.24), u_dim / 100.0);
+    vec3 ink = mix(u_inkColor, min(pic(p, 20.0) * 1.3 + 0.35, 1.0), u_ownColor / 100.0);
+    vec2 home = floor(p / u_cell);
+    vec3 parts[25];
+    for (int i = 0; i < 25; i++) parts[i] = part(home + vec2(i % 5 - 2, i / 5 - 2), use);
+    float light = 0.0;
+    for (int i = 0; i < 25; i++) {
+        vec2 id = home + vec2(i % 5 - 2, i / 5 - 2);
+        float own = smoothstep(0.5, 0.75, parts[i].z), r = length(p - parts[i].xy) / u_node;
+        light += own * (inside((r - 0.7 - 0.6 * rnd(id, use + 6)) * u_node) + 0.5 * exp(-r * r / 6.0));
+        for (int k = i + 1; k < 25; k++) {
+            float reach = distance(parts[i].xy, parts[k].xy) / u_cell;
+            if (reach > 1.7 || rnd(id * 31.0 + float(k), use + 3) > u_links / 100.0) continue;
+            light += 0.45 * own * smoothstep(0.5, 0.75, parts[k].z) * (1.0 - reach / 1.7) * inside(line(p, parts[i].xy, parts[k].xy) - 0.5 * u_width);
+        }
+    }
+    return vec4(mix(c, ink, min(light, 1.0)), 1.0);
+}
+
 // Parts at the photo's outlines, joined by lines with square corners as in a wiring diagram.
 vec4 style(vec2 p) {
     int use = int(u_seed) * 7;
-    vec3 c = pic(p, 0.0);
+    if (u_lines == 0) return web(p, use);
+    vec3 c = soft(p, 0.5 * u_soft);
     c = mix(c, vec3(luma(c)) * vec3(0.10, 0.16, 0.24), u_dim / 100.0);
     vec2 home = floor(p / u_cell);
     vec3 parts[9];

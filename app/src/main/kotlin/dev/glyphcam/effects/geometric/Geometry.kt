@@ -12,8 +12,8 @@ private fun geometric(id: String, name: String, shader: String = "geo_$id", make
 
 val LowPoly = geometric("lowpoly", "Low Poly", "made", ::lowPoly) {
     listOf(
-        amount("points", "Points", 100, 5000, 900), amount("bias", "Follow Outlines", 0, 100, 45), amount("wire", "Line Width", 0, 5, 1),
-        amount("wireStrength", "Line Strength", 0, 100, 20), color("wireColor", "Line Color", 0xFFFFFFFF), variation(),
+        amount("points", "Points", 100, 5000, 2300), amount("bias", "Follow Outlines", 0, 100, 45), amount("wire", "Line Width", 0, 5, 1),
+        amount("wireStrength", "Line Strength", 0, 100, 40), color("wireColor", "Line Color", 0xFFFFFFFF), variation(),
     )
 }
 
@@ -25,14 +25,14 @@ val Droste = geometric("droste", "Droste") {
 }
 val Truchet = geometric("truchet", "Truchet") {
     listOf(
-        amount("tile", "Tile", 10, 160, 38), amount("width", "Line Width", 5, 100, 30), amount("byTone", "Width by Tone", 0, 100, 50),
+        amount("tile", "Tile", 10, 160, 31), amount("width", "Line Width", 5, 100, 20), amount("byTone", "Width by Tone", 0, 100, 20),
         pick("ink", "Ink", "Photo", "One Color"), color("inkColor", "Ink Color", 0xFFF2EFE6) { it.string("ink") == "One Color" },
         color("paper", "Background", 0xFF05070C), amount("photo", "Photo Behind", 0, 100, 15), variation(),
     )
 }
 val IsoExtrude = geometric("isoextrude", "Iso Extrude") {
     listOf(
-        amount("cell", "Cell Size", 8, 120, 26), amount("height", "Height", 0, 100, 35), amount("base", "Board Thickness", 0, 200, 30),
+        amount("cell", "Cell Size", 8, 120, 26), amount("height", "Height", 0, 100, 16), amount("base", "Board Thickness", 0, 200, 6),
         pick("up", "Raise", "Bright Parts", "Dark Parts"), amount("angle", "View Angle", 0, 360, 45), amount("tilt", "Tilt", 15, 85, 35),
         amount("zoom", "Zoom", 30, 200, 75), amount("shade", "Side Shade", 0, 100, 60), amount("gap", "Grid Lines", 0, 10, 2),
         color("paper", "Background", 0xFF0D0E14),
@@ -40,17 +40,17 @@ val IsoExtrude = geometric("isoextrude", "Iso Extrude") {
 }
 val FlowField = geometric("flowfield", "Flow Field", "made", ::flowField) {
     listOf(
-        amount("lines", "Strokes", 500, 20000, 7000), amount("length", "Length", 5, 100, 35), amount("width", "Width", 2, 60, 13),
+        amount("lines", "Strokes", 500, 20000, 6000), amount("length", "Length", 5, 100, 60), amount("width", "Width", 2, 60, 24),
         amount("follow", "Follow Outlines", 0, 100, 70), amount("angle", "Angle", 0, 180, 90), amount("turbulence", "Turbulence", 0, 100, 30),
-        amount("bristles", "Bristles", 0, 100, 50), amount("relief", "Relief", 0, 100, 25), variation(),
+        amount("bristles", "Bristles", 0, 100, 70), amount("relief", "Relief", 0, 100, 25), variation(),
     )
 }
 val Topography = geometric("topography", "Topography") {
     listOf(
-        amount("levels", "Levels", 3, 40, 12), amount("smooth", "Smoothing", 0, 100, 15), amount("width", "Line Width", 1, 8, 2),
-        amount("fifth", "Bold Every", 0, 10, 5), pick("ink", "Ink", "One Color", "Photo"),
+        amount("levels", "Levels", 3, 40, 12), amount("smooth", "Smoothing", 0, 100, 8), amount("width", "Line Width", 1, 8, 2),
+        amount("fifth", "Bold Every", 0, 10, 0), pick("ink", "Ink", "One Color", "Photo"),
         color("inkColor", "Ink Color", 0xFFFFDC3C) { it.string("ink") == "One Color" }, color("paper", "Background", 0xFF0A0906),
-        amount("photo", "Photo Behind", 0, 100, 0), amount("glow", "Glow", 0, 100, 20),
+        amount("photo", "Photo Behind", 0, 100, 0), amount("glow", "Glow", 0, 100, 0),
     )
 }
 val NeonGrid = geometric("neongrid", "Neon Grid") {
@@ -64,7 +64,7 @@ val NeonGrid = geometric("neongrid", "Neon Grid") {
 val Forms = geometric("forms", "Forms") {
     listOf(
         amount("cell", "Cell Size", 12, 150, 41), pick("form", "Form", "Star", "Flower", "Ring", "Triangle", "Square", "Cross", "Mixed"),
-        amount("size", "Form Size", 20, 200, 100), amount("byTone", "Size by Tone", 0, 100, 80), amount("turn", "Random Turn", 0, 100, 0),
+        amount("size", "Form Size", 20, 200, 100), amount("byTone", "Size by Tone", 0, 100, 100), amount("turn", "Random Turn", 0, 100, 0),
         color("paper", "Background", 0xFF050606), amount("photo", "Photo Behind", 0, 100, 0),
         variation { it.string("form") == "Mixed" || it.int("turn") > 0 },
     )
@@ -77,15 +77,15 @@ val Specimen = geometric("specimen", "Specimen") {
 }
 val Lattice = geometric("lattice", "Lattice") {
     listOf(
-        amount("spacing", "Spacing", 16, 160, 60), amount("from", "Light From", 0, 100, 50), amount("width", "Line Width", 1, 10, 2),
-        amount("glow", "Glow", 0, 100, 60), amount("dim", "Dim Photo", 0, 100, 45), amount("smear", "Smear", 0, 100, 25),
+        amount("spacing", "Spacing", 16, 160, 60), amount("from", "Light From", 0, 100, 60), amount("width", "Line Width", 1, 10, 2),
+        amount("glow", "Glow", 0, 100, 60), amount("dim", "Dim Photo", 0, 100, 10), amount("smear", "Smear", 0, 100, 0),
         color("inkColor", "Line Color", 0xFFFFFFFF), amount("ownColor", "Colour from Photo", 0, 100, 30),
     )
 }
 val Schematic = geometric("schematic", "Schematic") {
     listOf(
-        amount("cell", "Distance", 40, 300, 110), amount("node", "Part Size", 2, 30, 9), amount("links", "Connections", 0, 100, 70), amount("width", "Line Width", 1, 8, 2),
-        switch("labels", "Labels", true), color("inkColor", "Line Color", 0xFF7FE0FF), amount("dim", "Dim Photo", 0, 100, 55), variation(),
+        amount("cell", "Distance", 40, 300, 62), amount("node", "Part Size", 2, 30, 3), pick("lines", "Lines", "Web", "Wiring"), amount("soft", "Soften Photo", 0, 100, 30), amount("links", "Connections", 0, 100, 60), amount("width", "Line Width", 1, 8, 1),
+        switch("labels", "Labels", false), amount("ownColor", "Colour from Photo", 0, 100, 75), color("inkColor", "Line Color", 0xFFFFFFFF), amount("dim", "Dim Photo", 0, 100, 0), variation(),
     )
 }
 

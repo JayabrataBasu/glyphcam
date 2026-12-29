@@ -37,6 +37,7 @@ fun cellSettings(
     sizes: IntRange = 3..80,
     blend: String = "Normal",
     group: String = "Characters",
+    contrast: Int = 70,
 ): List<Setting> = buildList {
     addAll(backdropSettings(backdrop, softness, backdropOpacity))
     add(Slider("size", sizeLabel, group, sizes.first, sizes.last, size))
@@ -49,7 +50,7 @@ fun cellSettings(
     add(Slider("coverage", "Coverage", "Intensity", 0, 100, 100))
     if (hideShadows != null) add(Slider("hideShadows", "Hide shadows", "Intensity", 0, 60, hideShadows))
     add(Slider("brightness", "Brightness", "Intensity", -100, 100, 0))
-    add(Slider("contrast", "Contrast", "Intensity", -100, 100, 70))
+    add(Slider("contrast", "Contrast", "Intensity", -100, 100, contrast))
 }
 
 /** The choice of character set and the characters themselves. */

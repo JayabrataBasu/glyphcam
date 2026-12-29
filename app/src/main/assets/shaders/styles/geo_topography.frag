@@ -16,12 +16,13 @@ vec4 style(vec2 p) {
     vec2 slope = vec2(land(p + vec2(e, 0)) - land(p - vec2(e, 0)), land(p + vec2(0, e)) - land(p - vec2(0, e))) / (2.0 * e);
     float steep = length(slope), level = floor(h + 0.5);
     // Distance to the nearest line in units; on level ground there is none.
-    float d = abs(h - level) / max(steep, 1e-4);
+    // On steep ground the lines grow thin and faint, so that only gentle slopes shine.
+    float d = abs(h - level) / max(steep, 1e-4), faint = min(0.07 / max(steep, 1e-4), 1.0);
     float half_ = 0.5 * u_width * (u_fifth > 0.5 && mod(level, u_fifth) < 0.5 ? 2.0 : 1.0);
     float there = step(0.5, level) * smoothstep(0.002, 0.008, steep);
     vec3 c = pic(p, 0.0);
     vec3 ink = u_ink == 0 ? u_inkColor * (0.45 + 0.55 * clamp(level / u_levels, 0.0, 1.0)) : withLuma(c, max(luma(c), 0.45));
     vec3 ground = mix(u_paper, c, u_photo / 100.0);
-    ground += ink * there * 0.5 * u_glow / 100.0 * exp(-d / 5.0);
-    return vec4(mix(ground, ink, inside(d - half_) * there), 1.0);
+    ground += ink * there * faint * 0.5 * u_glow / 100.0 * exp(-d / 5.0);
+    return vec4(mix(ground, ink, inside(d - half_) * there * faint), 1.0);
 }

@@ -6,7 +6,7 @@ uniform float u_size;
 
 vec4 style(vec2 p) {
     vec3 c = soft(p, 3.0);
-    vec3 flat_ = floor(min(c * u_levels, u_levels - 0.001)) / (u_levels - 1.0);
+    vec3 flat_ = floor(c * (u_levels - 1.0) + 0.5) / (u_levels - 1.0);
     if (u_dots > 0.0) {
         vec2 q = turn(p, 45.0) / u_size;
         float dark = 1.0 - luma(c);

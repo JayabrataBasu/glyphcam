@@ -27,7 +27,7 @@ object Keycap : CellStyle {
     override val descriptor = EffectDescriptor(
         "keycap", "Keycap ASCII", "ASCII & Text",
         cellSettings(
-            marks = rampSettings("Alpha") + listOf(
+            marks = rampSettings("Standard") + listOf(
                 Choice("palette", "Palette", "Characters", PALETTES, "Teal"),
                 Toggle("accentOn", "Accent on the brightest keys", "Characters", false),
                 ColorPick("accent", "Accent colour", "Characters", 0xFFFF6B4A.toInt()) { it.bool("accentOn") },
@@ -39,6 +39,8 @@ object Keycap : CellStyle {
                 Toggle("grid", "Grid lines", "Backdrop", true) { it.string("backdrop") != NO_BACKDROP },
             ),
             size = 28,
+            hideShadows = 8,
+            contrast = 13,
             backdrop = BLACK,
         ),
     )

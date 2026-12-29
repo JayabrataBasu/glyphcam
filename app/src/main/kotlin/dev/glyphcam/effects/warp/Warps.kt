@@ -33,35 +33,35 @@ private fun light(id: String, name: String, own: Tab.() -> List<Setting>) =
 
 // The first four share their shaders with the effects of the same name.
 val Pinch = distort("pinch", "Pinch", "fx_pinch") {
-    listOf(amount("amount", "Amount", -150, 150, 50), amount("radius", "Radius", 10, 150, 70), *centre())
+    listOf(amount("amount", "Amount", -150, 150, -45), amount("radius", "Radius", 10, 150, 70), *centre())
 }
 val Spherize = distort("spherize", "Spherize", "fx_spherize") {
-    listOf(amount("amount", "Amount", -150, 150, 80), amount("radius", "Radius", 10, 150, 90), *centre())
+    listOf(amount("amount", "Amount", -150, 150, 35), amount("radius", "Radius", 10, 150, 90), *centre())
 }
 val Twirl = distort("twirl", "Twirl", "fx_twirl") {
-    listOf(amount("amount", "Angle", -300, 300, 90), amount("radius", "Radius", 10, 150, 120), *centre())
+    listOf(amount("amount", "Angle", -300, 300, 170), amount("radius", "Radius", 10, 150, 150), *centre())
 }
 
 /** The site's id is `zigzag`; it swapped the two names. */
 val Ripple = distort("zigzag", "Ripple", "fx_ripple") {
-    listOf(amount("amount", "Amount", 0, 100, 60), amount("ridges", "Ridges", 1, 20, 12), amount("radius", "Radius", 10, 150, 150), *centre())
+    listOf(amount("amount", "Amount", 0, 100, 100), amount("ridges", "Ridges", 1, 20, 12), amount("radius", "Radius", 10, 150, 150), *centre())
 }
 
 /** The site's id is `ripple`. */
 val ZigZag = distort("ripple", "ZigZag", "fx_zigzag") {
-    listOf(amount("amount", "Amount", 0, 100, 40), amount("wavelength", "Wavelength", 5, 100, 40))
+    listOf(amount("amount", "Amount", 0, 100, 65), amount("wavelength", "Wavelength", 5, 100, 48))
 }
 val Polar = distort("polar", "Polar", "fx_polar") {
     listOf(pick("mode", "Mode", "To Polar", "From Polar"), amount("rotation", "Rotation", 0, 100, 0))
 }
 val Shear = distort("shear", "Shear", "shear") {
-    listOf(amount("amount", "Amount", -100, 100, 30), amount("period", "Period", 25, 300, 120), pick("axis", "Direction", "Horizontal", "Vertical"))
+    listOf(amount("amount", "Amount", -100, 100, 12), amount("period", "Period", 25, 300, 120), pick("axis", "Direction", "Horizontal", "Vertical"))
 }
 
 val MotionBlur = blur("motionblur", "Motion Blur") { listOf(amount("distance", "Distance", 0, 100, 30), amount("angle", "Angle", 0, 360, 0)) }
 val TiltShift = blur("tiltshift", "Tilt-Shift") {
     listOf(
-        amount("blur", "Blur", 0, 100, 40), amount("position", "Band Position", 0, 100, 50), amount("width", "Band Width", 0, 100, 25),
+        amount("blur", "Blur", 0, 100, 8), amount("position", "Band Position", 0, 100, 50), amount("width", "Band Width", 0, 100, 25),
         amount("angle", "Angle", 0, 360, 0), amount("saturation", "Saturation", 100, 150, 115),
     )
 }
@@ -76,7 +76,7 @@ val Anaglyph = light("anaglyph", "Anaglyph 3D") {
 
 /** Our own gradients, from dark to light. */
 private val GRADIENTS = linkedMapOf(
-    "Ember" to listOf(0xFF0A0414, 0xFF4B0F5E, 0xFFC23A3A, 0xFFF9962B, 0xFFFFF3A6),
+    "Ember" to listOf(0xFF0A0414, 0xFF4B0F5E, 0xFFC23A3A, 0xFFF9962B, 0xFFFFF9B0),
     "Ocean" to listOf(0xFF03071E, 0xFF0B3C5D, 0xFF1F8A8C, 0xFF8FE0C8, 0xFFF6FFF4),
     "Dusk" to listOf(0xFF150A35, 0xFF5B2A86, 0xFFE0527A, 0xFFFFA45C, 0xFFFFE9B8),
     "Forest" to listOf(0xFF07130B, 0xFF1E4A2B, 0xFF6B8F3A, 0xFFD6C45A, 0xFFFFF8DC),
@@ -95,26 +95,26 @@ val GradientMap = light("gradientmap", "Gradient Map") {
 }
 val Prism = light("prism", "Prism") {
     listOf(
-        amount("size", "Shard Size", 60, 600, 260), amount("dispersion", "Dispersion", 0, 100, 40), amount("angle", "Angle", 0, 360, 0),
+        amount("size", "Shard Size", 60, 600, 340), amount("dispersion", "Dispersion", 0, 100, 40), amount("angle", "Angle", 0, 360, 0),
         amount("refraction", "Refraction", 0, 100, 30), amount("joint", "Joint", 0, 20, 8), variation(),
     )
 }
 val Dreamdust = light("dreamdust", "Dreamdust") {
     listOf(
-        amount("amount", "Particles", 0, 100, 70), amount("size", "Size", 1, 20, 4), amount("glow", "Glow", 0, 100, 50),
+        amount("amount", "Particles", 0, 100, 80), amount("size", "Size", 1, 20, 8), amount("glow", "Glow", 0, 100, 80),
         amount("drift", "Drift", 0, 100, 30), amount("angle", "Drift Angle", 0, 360, 315),
         pick("from", "Colour", "Tint", "Photo"), color("tint", "Tint", 0xFFFFC83D.toInt()) { it.string("from") == "Tint" },
-        amount("photo", "Photo Behind", 0, 100, 8), variation(),
+        amount("photo", "Photo Behind", 0, 100, 3), variation(),
     )
 }
 val LightWind = light("lightwind", "Light Wind") {
     listOf(
-        amount("threshold", "Threshold", 0, 100, 45), amount("length", "Length", 0, 100, 60), amount("angle", "Angle", 0, 360, 0),
-        amount("intensity", "Intensity", 0, 100, 70), amount("strands", "Strands", 0, 100, 60), variation(),
+        amount("threshold", "Threshold", 0, 100, 15), amount("length", "Length", 0, 100, 100), amount("angle", "Angle", 0, 360, 0),
+        amount("intensity", "Intensity", 0, 100, 100), amount("strands", "Strands", 0, 100, 60), variation(),
     )
 }
 val Kaleidoscope = light("starburst", "Kaleidoscope") {
-    listOf(amount("segments", "Segments", 3, 24, 7), amount("rotation", "Rotation", 0, 360, 0), amount("zoom", "Zoom", 50, 300, 100), *centre())
+    listOf(pick("pattern", "Pattern", "Petals", "Mirrors"), amount("segments", "Segments", 3, 24, 8), amount("rotation", "Rotation", 0, 360, 0), amount("zoom", "Zoom", 50, 300, 100), *centre())
 }
 val Warpbloom = light("warpbloom", "Warpbloom") {
     listOf(
@@ -135,7 +135,7 @@ val EdgeGlow = light("edgeglow", "Edge Glow") {
 
 /** The site's id is `lens`. */
 val Aberration = light("lens", "Aberration") {
-    listOf(amount("amount", "Amount", 0, 100, 40), amount("smear", "Smear", 0, 100, 60), amount("bulge", "Lens Bulge", -100, 100, 20), *centre())
+    listOf(amount("amount", "Amount", 0, 100, 30), amount("smear", "Smear", 0, 100, 35), amount("bulge", "Lens Bulge", -100, 100, 0), *centre())
 }
 
 val WARPS: List<FrameStyle> = listOf(
@@ -144,5 +144,5 @@ val WARPS: List<FrameStyle> = listOf(
 )
 
 val Smudge = distort("smudge", "Smudge", "smudge") {
-    listOf(amount("amount", "Amount", 0, 100, 60), amount("length", "Length", 1, 100, 30), amount("angle", "Angle", 0, 360, 90), variation())
+    listOf(amount("amount", "Amount", 0, 100, 12), amount("length", "Length", 1, 100, 30), amount("angle", "Angle", 0, 360, 90), variation())
 }

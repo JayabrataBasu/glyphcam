@@ -26,8 +26,8 @@ private const val TILES = "Tiles"
 private const val DODGE = "Color Dodge"
 
 private fun tileSettings(
-    sizeLabel: String, min: Int, max: Int, size: Int, blend: String = "Normal", own: List<Setting> = emptyList(),
-) = cellSettings(sizeLabel, own, randomize = false, hideShadows = null, size = size, sizes = min..max, blend = blend, group = TILES)
+    sizeLabel: String, min: Int, max: Int, size: Int, blend: String = "Normal", own: List<Setting> = emptyList(), contrast: Int = 70,
+) = cellSettings(sizeLabel, own, randomize = false, hideShadows = null, size = size, sizes = min..max, blend = blend, group = TILES, contrast = contrast)
 
 /** Tiles have no ramp to turn round, so Invert Mapping turns their colours over. */
 private fun CellTones.tileColor(i: Int, values: Values) = if (values.bool("invert")) color[i] xor 0xFFFFFF else color[i]
@@ -104,7 +104,7 @@ object Disco : TileStyle(
 object HexMosaic : TileStyle(
     "hexmosaic", "Hex Mosaic",
     tileSettings(
-        "Tile Size", 3, 80, 14, own = listOf(
+        "Tile Size", 3, 80, 62, contrast = 13, own = listOf(
             Choice("orientation", "Orientation", TILES, listOf("Pointy", "Flat"), "Pointy"),
             Slider("grout", "Grout", TILES, 0, 10, 0),
             ColorPick("groutColour", "Grout Colour", TILES, 0xFF1B1A17.toInt()) { it.int("grout") > 0 },
@@ -125,10 +125,10 @@ object HexMosaic : TileStyle(
 object Honeycomb : TileStyle(
     "hexhalftone", "Honeycomb Screen",
     tileSettings(
-        "Scale", 3, 40, 10, own = listOf(
+        "Scale", 3, 40, 29, contrast = 13, own = listOf(
             Choice("inkFrom", "Colour", TILES, listOf("Ink", "Photo"), "Ink"),
             ColorPick("inkColour", "Ink Colour", TILES, 0xFF1B1A17.toInt()) { it.string("inkFrom") == "Ink" },
-            ColorPick("paperColour", "Paper Colour", TILES, 0xFFF4EDDC.toInt()),
+            ColorPick("paperColour", "Paper Colour", TILES, 0xFFCDC4B2.toInt()),
         ),
     ),
     "Print & Paper",
@@ -147,12 +147,12 @@ object Honeycomb : TileStyle(
 object LedMatrix : TileStyle(
     "ledmatrix", "LED Matrix",
     tileSettings(
-        "Scale", 4, 40, 10, own = listOf(
+        "Scale", 4, 40, 10, contrast = 13, own = listOf(
             Choice("lamp", "Type", TILES, listOf("Round", "SMD", "RGB Stripe", "Marquee"), "Round"),
-            Slider("glow", "Glow", TILES, 0, 100, 50),
+            Slider("glow", "Glow", TILES, 0, 100, 30),
             Choice("ledColour", "Colour", TILES, listOf("Solid", "Photo"), "Solid"),
-            ColorPick("tint", "Tint", TILES, 0xFFFFB000.toInt()) { it.string("ledColour") == "Solid" },
-            Slider("unlit", "Unlit LEDs", TILES, 0, 100, 8),
+            ColorPick("tint", "Tint", TILES, 0xFFFF9430.toInt()) { it.string("ledColour") == "Solid" },
+            Slider("unlit", "Unlit LEDs", TILES, 0, 100, 4),
         ),
     ),
 ) {

@@ -23,9 +23,9 @@ private fun variation() = amount("seed", "Variation", 1, 50, 1)
 val CrtScreen = signal(
     "crt", "CRT Screen",
     pick("mask", "Phosphors", "Dots", "Stripes", "Shadow Mask", "None"),
-    amount("size", "Phosphor Size", 3, 40, 13) { it.string("mask") != "None" },
-    amount("curvature", "Curvature", 0, 100, 20), amount("scanline", "Scan Lines", 0, 100, 20), amount("glow", "Glow", 0, 100, 40),
-    amount("vignette", "Vignette", 0, 100, 30),
+    amount("size", "Phosphor Size", 3, 40, 17) { it.string("mask") != "None" },
+    amount("curvature", "Curvature", 0, 100, 0), amount("scanline", "Scan Lines", 0, 100, 20), amount("glow", "Glow", 0, 100, 40),
+    amount("vignette", "Vignette", 0, 100, 10),
 )
 val PixelSort = FrameStyle(
     "pixelsort", "Pixel Sort", "Glitch & Signal", "made",
@@ -39,18 +39,19 @@ val PixelSort = FrameStyle(
 val DigitalDistortion = signal(
     "glitch", "Digital Distortion",
     amount("slices", "Slices", 0, 100, 40), amount("size", "Slice Size", 2, 80, 20), amount("split", "RGB Split", 0, 40, 8),
-    amount("bands", "Rainbow Bands", 0, 100, 40), amount("blocks", "Blocks", 0, 100, 30), amount("noise", "Noise", 0, 100, 20),
+    amount("bands", "Rainbow Bands", 0, 100, 70), amount("blocks", "Blocks", 0, 100, 30), amount("washed", "Washed Out", 0, 100, 50), amount("noise", "Noise", 0, 100, 20),
     amount("scanlines", "Scan Lines", 0, 100, 20), variation(),
 )
 val Datamosh = signal(
     "datamosh", "Datamosh",
+    pick("colours", "Colours", "Heat", "Photo"),
     amount("size", "Block Size", 8, 160, 54), amount("affected", "Affected", 0, 100, 40), amount("smear", "Smear", 0, 100, 50),
     amount("direction", "Direction", 0, 360, 90), Toggle("flat", "Flat Blocks", SIGNAL, true), amount("grain", "Grain", 0, 100, 25), variation(),
 )
 val Lofi = signal(
     "lofi", "Lofi",
-    amount("saturation", "Saturation", 0, 200, 125), amount("grain", "Grain", 0, 100, 40), amount("glow", "Glow", 0, 100, 40),
-    amount("wobble", "Wobble", 0, 100, 10), amount("bleed", "Colour Bleed", 0, 20, 6), amount("faded", "Faded Blacks", 0, 100, 15),
+    amount("saturation", "Saturation", 0, 200, 125), amount("grain", "Grain", 0, 100, 40), amount("glow", "Glow", 0, 100, 80),
+    amount("wobble", "Wobble", 0, 100, 10), amount("bleed", "Colour Bleed", 0, 20, 12), amount("faded", "Faded Blacks", 0, 100, 0),
 )
 val RgbSplit = signal("rgbsplit", "RGB Split", amount("offset", "Offset", 0, 60, 10), amount("angle", "Angle", 0, 360, 0), amount("lines", "Fine Lines", 0, 100, 25))
 val Scanline = signal(

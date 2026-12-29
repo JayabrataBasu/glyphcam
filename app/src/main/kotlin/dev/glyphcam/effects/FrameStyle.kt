@@ -29,9 +29,10 @@ val FRAME_BLENDS = listOf(
 )
 
 /** The settings every whole-picture style has after its own. */
-fun frameSettings(): List<Setting> = listOf(
+/** The site lifts the contrast of all these styles a little; measured on its previews. */
+fun frameSettings(contrast: Int = 13): List<Setting> = listOf(
     Slider("strength", "Strength", "Blend", 0, 100, 100),
     Choice("frameBlend", "Blend Mode", "Blend", FRAME_BLENDS, "Normal"),
     Slider("brightness", "Brightness", "Intensity", -100, 100, 0),
-    Slider("contrast", "Contrast", "Intensity", -100, 100, 0),
+    Slider("contrast", "Contrast", "Intensity", -100, 100, contrast),
 )

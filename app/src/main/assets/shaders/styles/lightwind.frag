@@ -16,7 +16,7 @@ vec4 style(vec2 p) {
     for (int i = 0; i < 48; i++) {
         float t = (float(i) + 0.5) / 48.0;
         vec3 there = pic(p - way * reach * t, reach / 48.0);
-        float w = (1.0 - t) * (1.0 - t) * smoothstep(0.0, 0.12, t);
+        float w = (1.0 - t) * smoothstep(0.0, 0.12, t);
         wind += w * there * smoothstep(limit - 0.1, limit + 0.25, luma(there));
         all += w;
     }

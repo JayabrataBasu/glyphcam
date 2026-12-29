@@ -1,0 +1,36 @@
+package dev.glyphcam
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import dev.glyphcam.effects.Registry
+import dev.glyphcam.effects.readVariant
+import dev.glyphcam.render.Renderer
+import java.io.File
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Not a check: draws every picture put in files/compare as `<style id>.png` with that style, into files/compared.
+ * Used to put our styles next to the previews of tools/reference/capture.mjs, which are never part of the app or the project.
+ */
+@RunWith(AndroidJUnit4::class)
+class CompareTest {
+    @Test fun drawThePicturesToCompare() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val out = File(context.filesDir, "compared").apply { mkdirs() }
+        val renderer = Renderer(context.assets)
+        // Lines such as "halftone: size=20, angle=30" try other settings than the defaults.
+        val tries = File(context.filesDir, "compare/settings.txt").takeIf { it.exists() }?.readLines().orEmpty().filter { ":" in it }
+            .associate { it.substringBefore(":").trim() to it.substringAfter(":") }
+        for (file in File(context.filesDir, "compare").listFiles().orEmpty()) {
+            val style = Registry.styles.firstOrNull { it.descriptor.id == file.nameWithoutExtension } ?: continue
+            val photo = BitmapFactory.decodeFile(file.path)
+            val values = tries[file.nameWithoutExtension]?.let { readVariant(style, "Try | $it").values } ?: style.descriptor.defaults()
+            val drawn = renderer.render(photo, style, values, photo.width, photo.height)
+            File(out, file.name).outputStream().use { drawn.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        renderer.close()
+    }
+}

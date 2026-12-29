@@ -1,6 +1,7 @@
 // Screenshots the styled preview that ascii-magic.com shows any visitor for a locked style.
 // Reference only: never bundle or commit the images. Do not unlock anything or read the site's code.
 // Usage: node tools/reference/capture.mjs "Halftone" "Comic"   ("Ripple#2" = second tile of that name)
+// With --before it saves the untouched picture of the same preview as <name>-before.png, many styles per page load.
 // Needs: chromium on PATH, Node 22+.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -8,7 +9,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), out = join(here, 'out'), port = 9333;
-const names = process.argv.slice(2);
+const before = process.argv.includes('--before');
+const names = process.argv.slice(2).filter((a) => a !== '--before');
 if (!names.length) { console.error('give one or more style names'); process.exit(1); }
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -32,8 +34,7 @@ try {
   await cdp('DOM.enable');
   await cdp('Emulation.setDeviceMetricsOverride', { width: 1600, height: 1000, deviceScaleFactor: 1, mobile: false });
 
-  for (const arg of names) {
-    const [name, nth = '1'] = arg.split('#');
+  const open = async () => {
     await cdp('Page.navigate', { url: 'https://www.ascii-magic.com/app' });
     await sleep(8000);
     const root = (await cdp('DOM.getDocument')).root.nodeId;
@@ -42,6 +43,12 @@ try {
     await sleep(4000);
     await js(`document.querySelector('.crop-btn-cancel')?.click()`);
     await sleep(1000);
+  };
+  let fresh = false;
+  for (const arg of names) {
+    const [name, nth = '1'] = arg.split('#');
+    if (!before || !fresh) await open();
+    fresh = true;
     // The same style can be listed twice (featured row and category), so de-duplicate by element title and order of style.
     const found = await js(`(() => {
       const all = [...document.querySelectorAll('.ss-tile:not(.ss-tile--featured) .ss-tile__pick')]
@@ -51,16 +58,22 @@ try {
     if (!found) { console.log(`${arg}: no tile with that name`); continue; }
     await sleep(6000);
     const heading = await js(`document.body.innerText.match(/Unlock .* and \\d+ other effects/)?.[0] ?? null`);
-    if (!heading) { console.log(`${arg}: no upgrade window (a free style?)`); continue; }
+    if (!heading) { fresh = false; console.log(`${arg}: no upgrade window (a free style?)`); continue; }
     // Drag the before/after divider fully left so the whole preview is styled.
     await mouse('mousePressed', 609, 500);
-    for (const x of [500, 420, 360, 332]) await mouse('mouseMoved', x, 500);
-    await mouse('mouseReleased', 332, 500);
+    const path = before ? [700, 760, 800, 809] : [500, 420, 360, 332];
+    for (const x of path) await mouse('mouseMoved', x, 500);
+    await mouse('mouseReleased', path.at(-1), 500);
     await sleep(1000);
     const { data } = await cdp('Page.captureScreenshot', { clip: { x: 331, y: 212, width: 479, height: 576, scale: 2 } });
-    const file = join(out, `${arg.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.png`);
+    const file = join(out, `${arg.toLowerCase().replace(/[^a-z0-9]+/g, '-')}${before ? '-before' : ''}.png`);
     writeFileSync(file, Buffer.from(data, 'base64'));
     console.log(`${arg}: ${heading} (${found} tile(s)) -> ${file}`);
+    if (before) {
+      for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 });
+      await sleep(1000);
+      if (await js(`/Unlock .* and \\d+ other effects/.test(document.body.innerText)`)) fresh = false;
+    }
   }
   ws.close();
 } finally {

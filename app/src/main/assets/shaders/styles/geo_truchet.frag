@@ -17,6 +17,6 @@ vec4 style(vec2 p) {
     float l = luma(c);
     float half_ = 0.5 * u_tile * u_width / 100.0 * mix(1.0, 0.15 + 1.1 * l, u_byTone / 100.0);
     vec3 paper = mix(u_paper, c * 0.6, u_photo / 100.0);
-    vec3 ink = u_ink == 0 ? withLuma(c, clamp(0.06 + 1.25 * l, 0.0, 1.0)) : u_inkColor;
+    vec3 ink = u_ink == 0 ? withLuma(c, clamp(0.03 + 0.95 * l, 0.0, 1.0)) : u_inkColor;
     return vec4(mix(paper, ink, inside(d - half_)), 1.0);
 }

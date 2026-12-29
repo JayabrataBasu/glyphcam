@@ -1,3 +1,4 @@
+uniform int u_colours;               // 0 heat, 1 the photo's own
 uniform float u_size;
 uniform float u_affected;
 uniform float u_smear;
@@ -24,6 +25,11 @@ vec4 style(vec2 p) {
         }
     }
     vec3 c = u_flat == 1 ? pic((floor(from / size) + 0.5) * size, size) : pic(from, 0.0);
+    if (u_colours == 0) {
+        float t = clamp(luma(c) * 1.25, 0.0, 1.0) * 4.0;
+        vec3 a = vec3(0.04, 0.02, 0.10), b = vec3(0.35, 0.12, 0.55), d = vec3(0.80, 0.27, 0.35), e = vec3(1.0, 0.60, 0.33), f = vec3(1.0, 0.86, 0.66);
+        c = t < 1.0 ? mix(a, b, t) : t < 2.0 ? mix(b, d, t - 1.0) : t < 3.0 ? mix(d, e, t - 2.0) : mix(e, f, t - 3.0);
+    }
     c += (rnd(floor(p / 1.5), use + 9) - 0.5) * 0.45 * u_grain / 100.0;
     return vec4(c, 1.0);
 }

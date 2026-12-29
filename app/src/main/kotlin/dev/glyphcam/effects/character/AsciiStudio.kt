@@ -35,7 +35,8 @@ object AsciiStudio : CellStyle {
                     Slider("white", "White level", "Intensity", 0, 255, 255),
                 ),
             softness = 30,
-            backdropOpacity = 35,
+            backdropOpacity = 90,
+            contrast = 13,
             backdrop = BLURRED,
         ),
     )
@@ -60,8 +61,11 @@ object AsciiStudio : CellStyle {
             if (shapes) {
                 val size = if (random) density * (0.5f + 0.5f * cellRandom(ownSeed, i)) else density
                 if (size < 1 / 255f) continue
-                marks.shape[i] = if (cellRandom(ownSeed, i, stream = 1) < 0.5f) Shape.DOT else Shape.CHECKER
-                marks.scale[i] = size
+                // Half of them dots; the rest small open signs.
+                val pick = cellRandom(ownSeed, i, stream = 1)
+                marks.shape[i] = if (pick < 0.5f) Shape.DOT else Shape.GLYPH
+                if (pick >= 0.5f) marks.glyph[i] = (if (pick < 0.75f) '^' else '□').code
+                marks.scale[i] = 0.7f * size
             } else {
                 val glyph = pickGlyph(ramp, density, if (random) cellRandom(ownSeed, i) else -1f)
                 if (isBlank(glyph)) continue

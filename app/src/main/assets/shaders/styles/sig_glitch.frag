@@ -3,6 +3,7 @@ uniform float u_size;
 uniform float u_split;
 uniform float u_bands;
 uniform float u_blocks;
+uniform float u_washed;
 uniform float u_noise;
 uniform float u_scanlines;
 uniform float u_seed;
@@ -17,11 +18,12 @@ vec4 style(vec2 p) {
     vec2 q = vec2(p.x + shift * abs(shift) * 900.0 * u_slices / 100.0, p.y);
     float apart = u_split * (0.4 + 2.0 * abs(shift));
     vec3 c = vec3(pic(q - vec2(apart, 0), 0.0).r, pic(q, 0.0).g, pic(q + vec2(apart, 0), 0.0).b);
+    c = mix(c, mix(vec3(luma(c)), c, 0.35) * 0.8 + 0.22, u_washed / 100.0);
     // Bands where the colour signal is lost and runs through the rainbow.
     float tall = u_size * 1.8, band = floor(p.y / tall);
     if (rnd(vec2(band, 2), use + 3) < 0.35 * u_bands / 100.0) {
         vec3 waves = rainbow(p.x / (120.0 + 260.0 * rnd(vec2(band, 3), use + 4)) + rnd(vec2(band, 4), use + 5));
-        c = mix(c, waves * (0.45 + 0.75 * luma(c)), 0.35 + 0.5 * rnd(vec2(band, 5), use + 6));
+        c = mix(c, (0.35 + 0.65 * waves) * (0.6 + 0.6 * luma(c)), 0.35 + 0.5 * rnd(vec2(band, 5), use + 6));
     }
     // Blocks painted over in one false colour, gathered in a few places.
     float wide = 145.0;

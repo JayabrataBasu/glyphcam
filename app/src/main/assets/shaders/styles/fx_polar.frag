@@ -7,7 +7,7 @@ vec4 style(vec2 p) {
     if (u_mode == 0) {
         vec2 d = (q - 0.5) * 2.0;
         float around = atan(d.x, -d.y) / (2.0 * PI) + u_rotation / 100.0;
-        from = vec2(fract(around), min(length(d), 1.0));
+        from = vec2(fract(around), 1.0 - abs(1.0 - mod(length(d), 2.0)));
         // Where the turn starts again the neighbouring pixels are far apart in the photo; do not average across.
         seen = alphaAt(from * uSize, 1.0);
         return vec4(pic(from * uSize, 1.0), 1.0);

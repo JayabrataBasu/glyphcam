@@ -6,8 +6,8 @@ uniform vec3 u_paper;
 
 vec4 style(vec2 p) {
     float power = u_line / 100.0;
-    float lines = smoothstep(0.05, 0.2, edge(p, 1.6)) * power;
-    vec3 pale = mix(u_paper, vec3(0.72, 0.82, 1.0), 0.94);
+    float lines = smoothstep(0.03, 0.12, edge(p, 1.6)) * power;
+    vec3 pale = mix(u_paper, vec3(0.62, 0.74, 1.0), 0.94);
     vec3 c;
     if (u_theme == 0) {
         float l = smoothstep(0.02, 0.95, luma(pic(p, 0.0)));

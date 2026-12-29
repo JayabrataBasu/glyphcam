@@ -14,7 +14,7 @@ import dev.glyphcam.flow.Node
 import dev.glyphcam.ui.styleOf
 
 /** The photo itself; effects are drawn over it. */
-private val PLAIN = FrameStyle("plain", "Photo", "Flow", "plain", frameSettings())
+private val PLAIN = FrameStyle("plain", "Photo", "Flow", "plain", frameSettings(contrast = 0))
 
 /** Draws flows box by box. Keeps the preview's boxes, so that changing one setting draws only what depends on it. */
 class FlowDrawer(private val renderer: Renderer, private val assets: AssetManager) {
@@ -50,7 +50,7 @@ class FlowDrawer(private val renderer: Renderer, private val assets: AssetManage
         if (node.type == BLEND) {
             val top = checkNotNull(over)
             // The upper picture takes the place of a picture worked out beforehand.
-            val lay = FrameStyle(BLEND, "Blend", "Flow", "made", frameSettings()) { _, _, _ -> pixels(top) }
+            val lay = FrameStyle(BLEND, "Blend", "Flow", "made", frameSettings(contrast = 0)) { _, _, _ -> pixels(top) }
             return renderer.render(from, lay, plain.with("strength", node.values.get("strength")).with("frameBlend", node.values.get("frameBlend")), w, h, node.seed)
         }
         val id = checkNotNull(node.effectId)
