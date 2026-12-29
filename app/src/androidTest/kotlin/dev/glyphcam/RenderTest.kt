@@ -132,13 +132,15 @@ class RenderTest {
     }
 
     @Test fun shapesCoverWhatTheirGeometrySays() {
+        // Size 80 gives 22 x 13 cells here, each 0.591 as wide as it is high.
+        val narrow = 13f / 22f
         assertEquals(1f, coverage(Block), 0f)
-        assertEquals(0.785f, coverage(Dots), 0.01f)      // a circle in a square: pi / 4
-        assertEquals(0.5f, coverage(Diamond), 0.01f)     // half the square
-        assertEquals(0.51f, coverage(Cross), 0.01f)      // two bars, 0.3 of the cell wide: 2 * 0.3 - 0.09
-        assertEquals(1f, coverage(Lines), 0f)
-        assertEquals(1f, coverage(Mixed), 0f)
-        assertEquals(0.75f, coverage(Diagonal), 0.01f)   // a band whose edges cut off two half-size corners
+        assertEquals(0.785f * narrow, coverage(Dots), 0.01f)       // a circle as wide as the cell: pi / 4 of a square
+        assertEquals(0.32f * narrow, coverage(Diamond), 0.01f)     // 0.8 as wide as the cell: 0.8 * 0.8 / 2 of a square
+        assertEquals(0.2f + 0.16f * narrow, coverage(Cross), 0.01f) // two bars, 0.2 of the width thick, less where they cross
+        assertEquals(0.6f, coverage(Lines), 0.01f)
+        assertEquals(0.486f * narrow, coverage(Diagonal), 0.01f)   // two bands of 0.263 of a square, less where they cross
+        assertTrue(coverage(Mixed) in 0.15f..0.6f)
     }
 
     @Test fun brailleRendersItsDots() {
@@ -161,7 +163,7 @@ class RenderTest {
         for (orientation in listOf("Pointy", "Flat"))
             assertEquals(setOf(Color.WHITE), tile(HexMosaic, Color.WHITE, "orientation" to orientation, "size" to 43).toSet())
         // Every pixel belongs to a face; the darkest face is 0.55 of white.
-        assertTrue(tile(Voxel, Color.WHITE, "size" to 43).all { Color.green(it) >= 138 })
+        assertTrue(tile(Voxel, Color.WHITE, "size" to 43, "backdrop" to "Solid Black").all { Color.green(it) >= 138 })
     }
 
     @Test fun noStrengthLeavesThePhoto() {
@@ -199,7 +201,7 @@ class RenderTest {
     }
 
     @Test fun voxelOutlineGrowsFromTheStart() {
-        fun light(outline: Int) = tile(Voxel, Color.WHITE, "size" to 12, "outline" to outline).sumOf { Color.green(it).toLong() }
+        fun light(outline: Int) = tile(Voxel, Color.WHITE, "size" to 12, "outline" to outline, "backdrop" to "Solid Black").sumOf { Color.green(it).toLong() }
         val steps = listOf(0, 5, 10, 20, 40).map(::light)
         for ((a, b) in steps.zipWithNext()) assertTrue("$steps", b < a * 0.995)
     }
@@ -211,7 +213,7 @@ class RenderTest {
 
     @Test fun honeycombIsAllInkOnBlackAndAllPaperOnWhite() {
         assertEquals(setOf(0xFF1B1A17.toInt()), tile(Honeycomb, Color.BLACK, "size" to 40).toSet())
-        assertEquals(setOf(0xFFF4EDDC.toInt()), tile(Honeycomb, Color.WHITE, "size" to 40).toSet())
+        assertEquals(setOf(0xFFCDC4B2.toInt()), tile(Honeycomb, Color.WHITE, "size" to 40).toSet())
     }
 
     @Test fun ledsAreFaintWhenUnlitAndGlowWhenLit() {

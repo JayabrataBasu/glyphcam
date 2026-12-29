@@ -16,13 +16,13 @@ vec3 phosphors(vec2 p) {
     vec2 at = vec2(middle.x, middle.y - (u_mask == 1 ? 0.0 : 0.5 * mod(column, 2.0))) * u_size;
     vec3 there = pic(u_mask == 1 ? vec2(at.x, p.y) : at, 2.0 * u_size);
     float value = there[channel];
-    float shape = u_mask == 0 ? inside((length(f) - 0.42) * u_size)
+    float shape = u_mask == 0 ? inside((length(f) - 0.45 * clamp(sqrt(value), 0.3, 1.0)) * u_size)
         : u_mask == 1 ? inside((abs(f.x) - 0.38) * u_size) : inside((max(abs(f.x) - 0.36, abs(f.y) - 0.42)) * u_size);
     vec3 c = vec3(0.12);
     c[channel] = 1.0;
     // The brightest points turn white.
     c = mix(c, vec3(1.0), 0.7 * smoothstep(0.75, 1.0, min(there.r, min(there.g, there.b))));
-    return c * shape * min(pow(value, 0.8) * 2.2 + 0.05, 1.2);
+    return max(c * shape * min(pow(value, 0.8) * 2.2 + 0.1, 1.0), 0.16 * vec3(luma(pic(p, 0.0))));
 }
 
 vec4 style(vec2 p) {

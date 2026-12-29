@@ -15,7 +15,7 @@ vec3 metal(float t) {
     if (u_alloy == 1) return along(t, vec3(0.16, 0.09, 0.02), vec3(0.50, 0.30, 0.05), vec3(0.86, 0.60, 0.13), vec3(1.0, 0.85, 0.36), vec3(1.0, 0.98, 0.82));
     if (u_alloy == 2) return along(t, vec3(0.13, 0.05, 0.03), vec3(0.43, 0.17, 0.09), vec3(0.78, 0.39, 0.21), vec3(0.96, 0.68, 0.48), vec3(1.0, 0.94, 0.86));
     if (u_alloy == 3) return along(t, vec3(0.05, 0.06, 0.08), vec3(0.23, 0.27, 0.33), vec3(0.51, 0.57, 0.65), vec3(0.80, 0.85, 0.90), vec3(1.0));
-    return along(t, vec3(0.20, 0.08, 0.05), vec3(0.45, 0.16, 0.10), vec3(0.88, 0.33, 0.12), vec3(0.98, 0.68, 0.20), vec3(1.0, 0.97, 0.66));
+    return along(t, vec3(0.36, 0.15, 0.11), vec3(0.52, 0.20, 0.14), vec3(0.91, 0.36, 0.18), vec3(0.98, 0.68, 0.20), vec3(1.0, 0.97, 0.66));
 }
 
 vec4 style(vec2 p) {
@@ -24,7 +24,7 @@ vec4 style(vec2 p) {
     vec2 q = p / u_size;
     vec2 a = vec2(rough(q, use), rough(q + 5.2, use + 4)) - 0.5;
     float stir = rough(q + 3.0 * a, use + 8);
-    float l = luma(pic(p + a * much * u_size * 0.8, 2.0));
+    float l = luma(pic(p + a * much * u_size * 1.6, 2.0));
     // The hotter, the more it runs.
     float t = l + (u_heat - 50.0) / 125.0 + (stir - 0.5) * 0.9 * much * smoothstep(0.1, 0.7, l);
     t += (rnd(p / 5.0, use + 1) - 0.5) * 0.35 * u_grain / 100.0;

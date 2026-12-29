@@ -47,6 +47,8 @@ const uint STUD = 11u;
 const uint MIRROR = 12u;
 const uint HEX = 13u;
 const uint HEXDOT = 14u;
+const uint VLINE = 17u;              // 15 and 16 are lamps and cubes, drawn on their own
+const uint CROSSED = 18u;
 
 const float TIP = 0.57735027;        // middle to corner of a hexagon that is 1 across
 
@@ -66,7 +68,8 @@ float shapeCover(uint shape, vec2 p, vec2 cellSize, float size) {
     } else if (shape == DOT) {
         d = length(p) - r;
     } else if (shape == CROSS) {
-        d = min(box(p, vec2(r, 0.3 * r)), box(p, vec2(0.3 * r, r)));
+        // Thin arms that reach the neighbours when full.
+        d = min(box(p, vec2(halfCell.x * size, 0.2 * r)), box(p, vec2(0.2 * r, halfCell.y * size)));
     } else if (shape == DIAMOND) {
         d = (abs(p.x) + abs(p.y) - r) * 0.70710678;
     } else if (shape == CHECKER) {
@@ -75,7 +78,11 @@ float shapeCover(uint shape, vec2 p, vec2 cellSize, float size) {
         if (mod(square.x + square.y, 2.0) > 0.5) return 0.0;
         d = box(p, vec2(r));
     } else if (shape == DIAGONAL) {
-        d = (abs(p.x + p.y) - r) * 0.70710678;
+        d = max(abs(p.x + p.y) * 0.70710678 - 0.2 * r, max(abs(p.x), abs(p.y)) - r);
+    } else if (shape == CROSSED) {
+        d = max(min(abs(p.x + p.y), abs(p.x - p.y)) * 0.70710678 - 0.2 * r, max(abs(p.x), abs(p.y)) - r);
+    } else if (shape == VLINE) {
+        d = abs(p.x) - 0.6 * halfCell.x * size;
     }
     return clamp(0.5 - d, 0.0, 1.0);
 }

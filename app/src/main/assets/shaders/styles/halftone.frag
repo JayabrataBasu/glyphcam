@@ -10,7 +10,7 @@ vec4 style(vec2 p) {
     vec2 f = q - middle;
     // Lines follow the photo along their length; dots and squares take one tone each.
     vec2 from = u_shape == 2 ? vec2(q.x, middle.y) : middle;
-    float dark = 1.0 - luma(pic(turn(from * u_size, -u_angle), u_size));
+    float dark = min(1.15 * (1.0 - luma(pic(turn(from * u_size, -u_angle), u_size))), 1.0);
     float d;
     if (u_shape == 0) d = max(abs(f.x), abs(f.y)) - 0.5 * sqrt(dark);
     else if (u_shape == 1) d = length(f) - 0.7071 * sqrt(dark);

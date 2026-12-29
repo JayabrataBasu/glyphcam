@@ -18,6 +18,9 @@ import dev.glyphcam.effects.Slider
 import dev.glyphcam.effects.CellStyle
 import dev.glyphcam.effects.Toggle
 import dev.glyphcam.effects.Values
+import dev.glyphcam.effects.character.BLACK
+import dev.glyphcam.effects.character.BLURRED
+import dev.glyphcam.effects.character.NARROW
 import dev.glyphcam.effects.character.cellSettings
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
@@ -26,8 +29,8 @@ private const val TILES = "Tiles"
 private const val DODGE = "Color Dodge"
 
 private fun tileSettings(
-    sizeLabel: String, min: Int, max: Int, size: Int, blend: String = "Normal", own: List<Setting> = emptyList(), contrast: Int = 70,
-) = cellSettings(sizeLabel, own, randomize = false, hideShadows = null, size = size, sizes = min..max, blend = blend, group = TILES, contrast = contrast)
+    sizeLabel: String, min: Int, max: Int, size: Int, blend: String = "Normal", own: List<Setting> = emptyList(), contrast: Int = 70, backdrop: String = BLACK,
+) = cellSettings(sizeLabel, own, randomize = false, hideShadows = null, size = size, sizes = min..max, blend = blend, group = TILES, contrast = contrast, backdrop = backdrop)
 
 /** Tiles have no ramp to turn round, so Invert Mapping turns their colours over. */
 private fun CellTones.tileColor(i: Int, values: Values) = if (values.bool("invert")) color[i] xor 0xFFFFFF else color[i]
@@ -37,7 +40,7 @@ private fun CellTones.level(i: Int, values: Values) = adjust(light[i]).let { if 
 
 /** One tile per cell. */
 abstract class TileStyle(id: String, name: String, settings: List<Setting>, category: String = "Pixel & Blocks") : CellStyle {
-    override val cellAspect = 1f
+    override val cellAspect: Float get() = 1f
     override val descriptor = EffectDescriptor(id, name, category, settings)
 
     override fun plan(grid: CellGrid, values: Values, seed: Int): Marks {
@@ -52,10 +55,12 @@ abstract class TileStyle(id: String, name: String, settings: List<Setting>, cate
     protected open fun finish(marks: Marks, values: Values) = Unit
 }
 
-/** Flat squares. */
-object PixelArt : TileStyle("pixel", "Pixel Art", tileSettings("Pixel Size", 3, 80, 11, DODGE)) {
+/** Flat pixels with a hair of the backdrop between them. */
+object PixelArt : TileStyle("pixel", "Pixel Art", tileSettings("Pixel Size", 3, 80, 11, DODGE, backdrop = BLURRED)) {
+    override val cellAspect get() = NARROW
     override fun fill(marks: Marks, i: Int, tones: CellTones, values: Values, seed: Int) {
         marks.shape[i] = Shape.SQUARE
+        marks.scale[i] = 0.93f
         marks.color[i] = tones.tileColor(i, values)
     }
 }
@@ -63,9 +68,9 @@ object PixelArt : TileStyle("pixel", "Pixel Art", tileSettings("Pixel Size", 3, 
 /** Glazed tiles with a thin joint. */
 object Mosaic : TileStyle(
     "mosaic", "Mosaic",
-    tileSettings("Block Size", 3, 80, 11, own = listOf(Choice("tileShape", "Tile Shape", TILES, listOf("Square", "Wide", "Tall"), "Square"))),
+    tileSettings("Block Size", 3, 80, 11, own = listOf(Choice("tileShape", "Tile Shape", TILES, listOf("Narrow", "Square", "Wide", "Tall"), "Narrow")), backdrop = BLURRED),
 ) {
-    override fun aspect(values: Values) = when (values.string("tileShape")) { "Wide" -> 2f; "Tall" -> 0.5f; else -> 1f }
+    override fun aspect(values: Values) = when (values.string("tileShape")) { "Wide" -> 2f; "Tall" -> 0.5f; "Square" -> 1f; else -> NARROW }
 
     override fun fill(marks: Marks, i: Int, tones: CellTones, values: Values, seed: Int) {
         marks.shape[i] = Shape.TILE
@@ -74,7 +79,8 @@ object Mosaic : TileStyle(
 }
 
 /** Bricks with one round stud, seen from above. */
-object Lego : TileStyle("lego", "LEGO", tileSettings("Block Size", 5, 80, 11, DODGE)) {
+object Lego : TileStyle("lego", "LEGO", tileSettings("Block Size", 5, 80, 11, DODGE, backdrop = BLURRED)) {
+    override val cellAspect get() = NARROW
     override fun fill(marks: Marks, i: Int, tones: CellTones, values: Values, seed: Int) {
         marks.shape[i] = Shape.STUD
         marks.color[i] = tones.tileColor(i, values)
@@ -84,9 +90,10 @@ object Lego : TileStyle("lego", "LEGO", tileSettings("Block Size", 5, 80, 11, DO
 /** The small mirrors of a disco ball. The less uniform, the more each one catches a light of its own. */
 object Disco : TileStyle(
     "disco", "Disco",
-    tileSettings("Tile Size", 3, 80, 11, DODGE, listOf(Slider("uniformity", "Uniformity", TILES, 0, 100, 80))),
+    tileSettings("Tile Size", 3, 80, 11, DODGE, listOf(Slider("uniformity", "Uniformity", TILES, 0, 100, 80)), backdrop = BLURRED),
     "Light & Colour",
 ) {
+    override val cellAspect get() = NARROW
     override fun fill(marks: Marks, i: Int, tones: CellTones, values: Values, seed: Int) {
         val vary = 1 - values.int("uniformity") / 100f
         val light = 1 + vary * 1.8f * (cellRandom(seed, i) - 0.5f)
@@ -191,7 +198,7 @@ object Voxel : TileStyle(
             Slider("darkSide", "Dark Side", TILES, 20, 150, 55),
             Slider("outline", "Outline", TILES, 0, 50, 0),
             Toggle("flipLight", "Flip Light", TILES, false),
-        ),
+        ), backdrop = BLURRED,
     ),
 ) {
     override fun layout(values: Values) =

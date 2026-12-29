@@ -116,7 +116,7 @@ class TilesTest {
 
     @Test fun mosaicShapes() {
         fun aspect(shape: String) = (Mosaic.layout(Mosaic.descriptor.defaults().with("tileShape", shape)) as RectLayout).aspect
-        assertEquals(listOf(1f, 2f, 0.5f), listOf("Square", "Wide", "Tall").map(::aspect))
+        assertEquals(listOf(0.6f, 1f, 2f, 0.5f), listOf("Narrow", "Square", "Wide", "Tall").map(::aspect))
     }
 
     @Test fun settingsMatchTheRecord() {
@@ -125,7 +125,7 @@ class TilesTest {
         assertEquals(Triple(5, 80, 11), Lego.range("size"))
         assertEquals(Triple(4, 60, 12), Voxel.range("size"))
         assertEquals(Triple(4, 40, 10), LedMatrix.range("size"))
-        assertEquals(Triple(3, 40, 10), Honeycomb.range("size"))
+        assertEquals(Triple(3, 40, 29), Honeycomb.range("size"))
         assertEquals(Triple(60, 200, 100), Voxel.range("spacingX"))
         assertEquals(Triple(50, 200, 135), Voxel.range("topShade"))
         assertEquals(Triple(20, 150, 55), Voxel.range("darkSide"))

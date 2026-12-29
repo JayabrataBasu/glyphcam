@@ -20,7 +20,7 @@ float screenOf(vec2 p, int ink) {
     vec2 middle = floor(q) + 0.5;
     float t = amount(pic(turn(middle * u_size, -angle), u_size), ink);
     // All inks lie on one screen, only misregistered, as in the look we follow. Spot inks print stronger than the photo.
-    t = smoothstep(0.1, 0.8, t);
+    t = smoothstep(0.3, 1.1, t);
     float dot = inside((length(q - middle) - 0.74 * sqrt(t)) * u_size) * step(0.004, t);
     float speck = hills(p / 1.6, 20 + ink) * 0.65 + hills(p / 5.0, 30 + ink) * 0.35;
     return dot * (1.0 - u_grain / 100.0 * smoothstep(0.45, 0.8, speck));

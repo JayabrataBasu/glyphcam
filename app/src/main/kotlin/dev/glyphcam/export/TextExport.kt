@@ -42,6 +42,8 @@ private fun character(marks: Marks, i: Int): Int = when (marks.shape[i]) {
     Shape.DIAMOND -> '◆'.code
     Shape.HLINE -> '─'.code
     Shape.DIAGONAL -> '╱'.code
+    Shape.VLINE -> '│'.code
+    Shape.CROSSED -> '╳'.code
     Shape.CHECKER -> '▒'.code
     else -> '■'.code
 }

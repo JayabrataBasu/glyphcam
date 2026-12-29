@@ -15,14 +15,17 @@ import kotlin.math.sqrt
 private const val TEXT = "ASCII & Text"
 private const val GEOMETRIC = "Geometric"
 
+/** Cells are as wide as a letter, as in the site's versions of these styles. */
+const val NARROW = 0.6f
+
 /** Marks smaller than this share of a cell are left out. */
 private const val SMALLEST = 1 / 255f
 
 /** Solid and shaded blocks. */
 object Block : CellStyle {
     private val ramp = rampCodePoints(RAMPS.getValue("Blocks"))
-    override val cellAspect = 1f
-    override val descriptor = EffectDescriptor("block-chars", "Block", TEXT, cellSettings(sizeLabel = "Block Size"))
+    override val cellAspect = NARROW
+    override val descriptor = EffectDescriptor("block-chars", "Block", TEXT, cellSettings(sizeLabel = "Block Size", backdrop = BLURRED))
 
     override fun plan(grid: CellGrid, values: Values, seed: Int): Marks {
         val marks = Marks(grid.cols, grid.rows)
@@ -34,11 +37,14 @@ object Block : CellStyle {
 /** One geometric shape per cell, larger where the photo is brighter. */
 abstract class ShapeStyle(id: String, name: String, category: String, sizeLabel: String, hideShadows: Int, randomize: Boolean) : CellStyle {
     private val canRandomize = randomize
-    override val cellAspect = 1f
+    override val cellAspect = NARROW
     override val descriptor =
-        EffectDescriptor(id, name, category, cellSettings(sizeLabel, randomize = randomize, hideShadows = hideShadows))
+        EffectDescriptor(id, name, category, cellSettings(sizeLabel, randomize = randomize, hideShadows = hideShadows, backdrop = BLURRED))
 
-    /** The shape for a density of 0..1. [random] is 0..1, or negative when the style is not randomized. */
+    /** Whether the shape is drawn by lot even when the style is not randomized. */
+    protected open val jumbled get() = false
+
+    /** The shape for a density of 0..1. [random] is 0..1, or negative when nothing is drawn by lot. */
     protected abstract fun shape(density: Float, random: Float): Shape
     protected open fun size(density: Float) = density
 
@@ -51,7 +57,7 @@ abstract class ShapeStyle(id: String, name: String, category: String, sizeLabel:
             var size = size(tones.density[i])
             if (random) size *= 0.5f + 0.5f * cellRandom(seed, i)
             if (size < SMALLEST) continue
-            marks.shape[i] = shape(tones.density[i], if (random) cellRandom(seed, i, stream = 1) else -1f)
+            marks.shape[i] = shape(tones.density[i], if (random || jumbled) cellRandom(seed, i, stream = 1) else -1f)
             marks.scale[i] = size
             marks.color[i] = tones.color[i]
         }
@@ -67,12 +73,12 @@ object Dots : ShapeStyle("dots", "Dots", TEXT, "Dot Size", 42, randomize = false
 }
 
 object Mixed : ShapeStyle("mixed", "Mixed", TEXT, "Font Size", 21, randomize = true) {
-    private val shapes = listOf(Shape.DOT, Shape.CROSS, Shape.DIAMOND, Shape.SQUARE)
+    private val shapes = listOf(Shape.DOT, Shape.CROSS, Shape.CROSSED, Shape.VLINE, Shape.DIAMOND)
 
-    override fun shape(density: Float, random: Float): Shape {
-        val pick = if (random >= 0) random else density
-        return shapes[(pick * shapes.size).toInt().coerceAtMost(shapes.size - 1)]
-    }
+    /** Every cell draws its own sign, whatever its brightness. */
+    override val jumbled get() = true
+    override fun shape(density: Float, random: Float) = shapes[(random * shapes.size).toInt().coerceAtMost(shapes.size - 1)]
+    override fun size(density: Float) = if (density < SMALLEST) 0f else 0.5f + 0.5f * density
 }
 
 object Cross : ShapeStyle("cross", "Cross", GEOMETRIC, "Font Size", 42, randomize = true) {
@@ -81,12 +87,14 @@ object Cross : ShapeStyle("cross", "Cross", GEOMETRIC, "Font Size", 42, randomiz
 
 object Diamond : ShapeStyle("diamond", "Diamond", GEOMETRIC, "Font Size", 42, randomize = true) {
     override fun shape(density: Float, random: Float) = Shape.DIAMOND
+    override fun size(density: Float) = 0.8f * density
 }
 
 object Lines : ShapeStyle("lines", "Lines", GEOMETRIC, "Font Size", 21, randomize = true) {
-    override fun shape(density: Float, random: Float) = Shape.HLINE
+    override fun shape(density: Float, random: Float) = Shape.VLINE
 }
 
 object Diagonal : ShapeStyle("diagonal", "Diagonal", GEOMETRIC, "Font Size", 21, randomize = true) {
-    override fun shape(density: Float, random: Float) = Shape.DIAGONAL
+    /** One stroke, and a second across it where the photo is bright. */
+    override fun shape(density: Float, random: Float) = if (density < 0.5f) Shape.DIAGONAL else Shape.CROSSED
 }

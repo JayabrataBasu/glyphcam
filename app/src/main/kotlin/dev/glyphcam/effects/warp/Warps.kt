@@ -28,15 +28,15 @@ private fun distort(id: String, name: String, shader: String, own: Tab.() -> Lis
 private fun blur(id: String, name: String, own: Tab.() -> List<Setting>) =
     FrameStyle(id, name, "Blur & Focus", id, Tab("Focus").own() + frameSettings())
 
-private fun light(id: String, name: String, own: Tab.() -> List<Setting>) =
-    FrameStyle(id, name, "Light & Colour", id, Tab("Light").own() + frameSettings())
+private fun light(id: String, name: String, contrast: Int = 13, own: Tab.() -> List<Setting>) =
+    FrameStyle(id, name, "Light & Colour", id, Tab("Light").own() + frameSettings(contrast))
 
 // The first four share their shaders with the effects of the same name.
 val Pinch = distort("pinch", "Pinch", "fx_pinch") {
-    listOf(amount("amount", "Amount", -150, 150, -45), amount("radius", "Radius", 10, 150, 70), *centre())
+    listOf(amount("amount", "Amount", -150, 150, -70), amount("radius", "Radius", 10, 150, 130), *centre())
 }
 val Spherize = distort("spherize", "Spherize", "fx_spherize") {
-    listOf(amount("amount", "Amount", -150, 150, 35), amount("radius", "Radius", 10, 150, 90), *centre())
+    listOf(amount("amount", "Amount", -150, 150, -90), amount("radius", "Radius", 10, 150, 110), *centre())
 }
 val Twirl = distort("twirl", "Twirl", "fx_twirl") {
     listOf(amount("amount", "Angle", -300, 300, 170), amount("radius", "Radius", 10, 150, 150), *centre())
@@ -85,7 +85,7 @@ private val GRADIENTS = linkedMapOf(
     "Mono" to listOf(0xFF000000, 0xFF404040, 0xFF808080, 0xFFC0C0C0, 0xFFFFFFFF),
 ).mapValues { (_, colors) -> colors.map { it.toInt() } }
 
-val GradientMap = light("gradientmap", "Gradient Map") {
+val GradientMap = light("gradientmap", "Gradient Map", contrast = 80) {
     listOf(
         pick("gradient", "Gradient", *GRADIENTS.keys.toTypedArray(), sets = { name ->
             GRADIENTS.getValue(name).withIndex().associate { (i, c) -> "stop${i + 1}" to c } + ("stops" to 5)
@@ -95,15 +95,15 @@ val GradientMap = light("gradientmap", "Gradient Map") {
 }
 val Prism = light("prism", "Prism") {
     listOf(
-        amount("size", "Shard Size", 60, 600, 340), amount("dispersion", "Dispersion", 0, 100, 40), amount("angle", "Angle", 0, 360, 0),
+        amount("size", "Shard Size", 60, 600, 340), amount("dispersion", "Dispersion", 0, 100, 22), amount("angle", "Angle", 0, 360, 0),
         amount("refraction", "Refraction", 0, 100, 30), amount("joint", "Joint", 0, 20, 8), variation(),
     )
 }
 val Dreamdust = light("dreamdust", "Dreamdust") {
     listOf(
-        amount("amount", "Particles", 0, 100, 80), amount("size", "Size", 1, 20, 8), amount("glow", "Glow", 0, 100, 80),
+        amount("amount", "Particles", 0, 100, 80), amount("size", "Size", 1, 20, 6), amount("glow", "Glow", 0, 100, 80),
         amount("drift", "Drift", 0, 100, 30), amount("angle", "Drift Angle", 0, 360, 315),
-        pick("from", "Colour", "Tint", "Photo"), color("tint", "Tint", 0xFFFFC83D.toInt()) { it.string("from") == "Tint" },
+        pick("from", "Colour", "Tint", "Photo"), color("tint", "Tint", 0xFFFFA92E.toInt()) { it.string("from") == "Tint" },
         amount("photo", "Photo Behind", 0, 100, 3), variation(),
     )
 }
@@ -127,7 +127,7 @@ val Duotone = light("duotone", "Duotone") {
 }
 val EdgeGlow = light("edgeglow", "Edge Glow") {
     listOf(
-        amount("threshold", "Threshold", 0, 100, 30), amount("thickness", "Thickness", 1, 8, 2), amount("glow", "Glow", 0, 100, 40),
+        amount("threshold", "Threshold", 0, 100, 30), amount("thickness", "Thickness", 1, 8, 2), amount("glow", "Glow", 0, 100, 15),
         pick("from", "Colour", "One Colour", "Photo"), color("colour", "Line Colour", WHITE) { it.string("from") == "One Colour" },
         amount("dim", "Darken Photo", 0, 100, 90),
     )
@@ -135,7 +135,7 @@ val EdgeGlow = light("edgeglow", "Edge Glow") {
 
 /** The site's id is `lens`. */
 val Aberration = light("lens", "Aberration") {
-    listOf(amount("amount", "Amount", 0, 100, 30), amount("smear", "Smear", 0, 100, 35), amount("bulge", "Lens Bulge", -100, 100, 0), *centre())
+    listOf(amount("amount", "Amount", 0, 100, 14), amount("smear", "Smear", 0, 100, 12), amount("bulge", "Lens Bulge", -100, 100, 0), *centre())
 }
 
 val WARPS: List<FrameStyle> = listOf(

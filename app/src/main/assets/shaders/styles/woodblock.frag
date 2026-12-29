@@ -15,11 +15,11 @@ vec3 ramp(float t) {
 vec4 style(vec2 p) {
     // The knife wanders a little.
     vec2 q = p + 3.0 * (vec2(hills(p / 14.0, 1), hills(p / 14.0, 2)) - 0.5);
-    vec3 c = soft(q, 7.0);
+    vec3 c = soft(q, 14.0);
     float l = luma(c);
-    l = pow(l, 0.55);
+    l = pow(l, 0.32);
     float band = floor(min(l * u_levels, u_levels - 0.001)) / (u_levels - 1.0);
-    vec3 flat_ = u_palette == 2 ? mix(withLuma(c, band), u_paper, 0.15 + 0.5 * band * band) : ramp(band);
+    vec3 flat_ = u_palette == 2 ? mix(withLuma(c, band), u_paper, 0.15 + 0.5 * band * band) : ramp(0.25 + 0.75 * band);
     // Long fibres that bend slowly.
     float bend = 40.0 * hills(p / 260.0, 3);
     float fibre = hills(vec2(p.x / 90.0, (p.y + bend) / 2.6), 4) * 0.6 + hills(vec2(p.x / 160.0, (p.y + bend) / 9.0), 5) * 0.4;

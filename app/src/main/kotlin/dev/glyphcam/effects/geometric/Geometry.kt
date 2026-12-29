@@ -7,13 +7,13 @@ import dev.glyphcam.effects.Tab
 import dev.glyphcam.effects.Values
 import dev.glyphcam.effects.frameSettings
 
-private fun geometric(id: String, name: String, shader: String = "geo_$id", make: ((Picture, Values, Int) -> Picture)? = null, own: Tab.() -> List<Setting>) =
-    FrameStyle(id, name, "Geometric", shader, Tab("Geometry").own() + frameSettings(), make = make)
+private fun geometric(id: String, name: String, shader: String = "geo_$id", make: ((Picture, Values, Int) -> Picture)? = null, contrast: Int = 13, own: Tab.() -> List<Setting>) =
+    FrameStyle(id, name, "Geometric", shader, Tab("Geometry").own() + frameSettings(contrast), make = make)
 
-val LowPoly = geometric("lowpoly", "Low Poly", "made", ::lowPoly) {
+val LowPoly = geometric("lowpoly", "Low Poly", "made", ::lowPoly, contrast = 35) {
     listOf(
-        amount("points", "Points", 100, 5000, 2300), amount("bias", "Follow Outlines", 0, 100, 45), amount("wire", "Line Width", 0, 5, 1),
-        amount("wireStrength", "Line Strength", 0, 100, 40), color("wireColor", "Line Color", 0xFFFFFFFF), variation(),
+        amount("points", "Points", 100, 5000, 1300), amount("bias", "Follow Outlines", 0, 100, 45), amount("wire", "Line Width", 0, 5, 1),
+        amount("wireStrength", "Line Strength", 0, 100, 18), color("wireColor", "Line Color", 0xFFFFFFFF), variation(),
     )
 }
 
@@ -32,15 +32,15 @@ val Truchet = geometric("truchet", "Truchet") {
 }
 val IsoExtrude = geometric("isoextrude", "Iso Extrude") {
     listOf(
-        amount("cell", "Cell Size", 8, 120, 26), amount("height", "Height", 0, 100, 16), amount("base", "Board Thickness", 0, 200, 6),
-        pick("up", "Raise", "Bright Parts", "Dark Parts"), amount("angle", "View Angle", 0, 360, 45), amount("tilt", "Tilt", 15, 85, 35),
+        amount("cell", "Cell Size", 8, 120, 26), amount("height", "Height", 0, 100, 30), amount("base", "Board Thickness", 0, 200, 6),
+        pick("up", "Raise", "Bright Parts", "Dark Parts"), amount("angle", "View Angle", 0, 360, 315), amount("tilt", "Tilt", 15, 85, 35),
         amount("zoom", "Zoom", 30, 200, 75), amount("shade", "Side Shade", 0, 100, 60), amount("gap", "Grid Lines", 0, 10, 2),
         color("paper", "Background", 0xFF0D0E14),
     )
 }
 val FlowField = geometric("flowfield", "Flow Field", "made", ::flowField) {
     listOf(
-        amount("lines", "Strokes", 500, 20000, 6000), amount("length", "Length", 5, 100, 60), amount("width", "Width", 2, 60, 24),
+        amount("lines", "Strokes", 500, 20000, 1800), amount("length", "Length", 5, 100, 60), amount("width", "Width", 2, 60, 24),
         amount("follow", "Follow Outlines", 0, 100, 70), amount("angle", "Angle", 0, 180, 90), amount("turbulence", "Turbulence", 0, 100, 30),
         amount("bristles", "Bristles", 0, 100, 70), amount("relief", "Relief", 0, 100, 25), variation(),
     )
@@ -77,15 +77,15 @@ val Specimen = geometric("specimen", "Specimen") {
 }
 val Lattice = geometric("lattice", "Lattice") {
     listOf(
-        amount("spacing", "Spacing", 16, 160, 60), amount("from", "Light From", 0, 100, 60), amount("width", "Line Width", 1, 10, 2),
-        amount("glow", "Glow", 0, 100, 60), amount("dim", "Dim Photo", 0, 100, 10), amount("smear", "Smear", 0, 100, 0),
+        amount("spacing", "Spacing", 16, 160, 60), amount("from", "Light From", 0, 100, 63), amount("width", "Line Width", 1, 10, 2),
+        amount("glow", "Glow", 0, 100, 35), amount("dim", "Dim Photo", 0, 100, 10), amount("smear", "Smear", 0, 100, 0),
         color("inkColor", "Line Color", 0xFFFFFFFF), amount("ownColor", "Colour from Photo", 0, 100, 30),
     )
 }
 val Schematic = geometric("schematic", "Schematic") {
     listOf(
         amount("cell", "Distance", 40, 300, 62), amount("node", "Part Size", 2, 30, 3), pick("lines", "Lines", "Web", "Wiring"), amount("soft", "Soften Photo", 0, 100, 30), amount("links", "Connections", 0, 100, 60), amount("width", "Line Width", 1, 8, 1),
-        switch("labels", "Labels", false), amount("ownColor", "Colour from Photo", 0, 100, 75), color("inkColor", "Line Color", 0xFFFFFFFF), amount("dim", "Dim Photo", 0, 100, 0), variation(),
+        switch("labels", "Labels", false) { it.string("lines") == "Wiring" }, amount("ownColor", "Colour from Photo", 0, 100, 75), color("inkColor", "Line Color", 0xFFFFFFFF), amount("dim", "Dim Photo", 0, 100, 0), variation(),
     )
 }
 

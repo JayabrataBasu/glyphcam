@@ -1,7 +1,7 @@
 package dev.glyphcam.cells
 
 /** What is drawn in a cell. The order is the number the shader sees. */
-enum class Shape { NONE, GLYPH, SQUARE, DOT, CROSS, DIAMOND, HLINE, DIAGONAL, CHECKER, KEY, TILE, STUD, MIRROR, HEX, HEXDOT, LED, CUBE }
+enum class Shape { NONE, GLYPH, SQUARE, DOT, CROSS, DIAMOND, HLINE, DIAGONAL, CHECKER, KEY, TILE, STUD, MIRROR, HEX, HEXDOT, LED, CUBE, VLINE, CROSSED }
 
 /** A board of lamps: kind of lamp (the shader's number), glow and brightness of dark lamps, 0..1. */
 class Led(val lamp: Int, val glow: Float, val unlit: Float)

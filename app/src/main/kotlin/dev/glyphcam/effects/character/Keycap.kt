@@ -61,7 +61,7 @@ object Keycap : CellStyle {
             if (!tones.visible[i]) continue
             val light = tones.adjust(tones.light[i])
             val key = if (accentOn && tones.light[i] >= ACCENT_FROM) accent
-            else paletteColor(palette, light, tones.color[i], 0)
+            else paletteColor(palette, light * light, tones.color[i], 0)
             val glyph = pickGlyph(ramp, tones.density[i], if (random) cellRandom(seed, i) else -1f)
             marks.shape[i] = Shape.KEY
             marks.glyph[i] = if (isBlank(glyph)) 0 else glyph

@@ -15,7 +15,7 @@ object Characters : CellStyle {
 
     override val descriptor = EffectDescriptor(
         "characters", "Characters", "ASCII & Text",
-        cellSettings(marks = rampSettings("Standard")),
+        cellSettings(marks = rampSettings("Standard"), backdrop = BLURRED),
     )
 
     override fun plan(grid: CellGrid, values: Values, seed: Int): Marks {

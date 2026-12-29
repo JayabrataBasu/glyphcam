@@ -17,7 +17,7 @@ object Beacon : CellStyle {
     override val descriptor = EffectDescriptor(
         "beacon", "Beacon", "Glitch & Signal",
         cellSettings(
-            sizeLabel = "Size", size = 11, backdrop = BLURRED, softness = 14, backdropOpacity = 30, hideShadows = 8,
+            sizeLabel = "Size", size = 11, backdrop = BLURRED, softness = 14, backdropOpacity = 12, hideShadows = 8,
             marks = listOf(TextInput("chars", "Characters", "Characters", "■8x+· ")),
         ),
     )

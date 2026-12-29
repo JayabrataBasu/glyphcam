@@ -28,10 +28,10 @@ vec4 style(vec2 p) {
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
         vec2 id = floor(p / u_cell) + vec2(x, y);
         vec3 own = pic((id + 0.5) * u_cell, u_cell);
-        float l = luma(own), size = 0.5 * u_cell * u_size / 100.0 * mix(1.0, 0.22 + 1.25 * l * sqrt(l), u_byTone / 100.0);
+        float l = luma(own), size = 0.5 * u_cell * u_size / 100.0 * mix(1.0, 0.34 + 1.2 * l, u_byTone / 100.0);
         int k = u_form < 6 ? u_form : int(6.0 * rnd(id, use + 1));
         vec2 q = turn(p - (id + 0.5) * u_cell, (rnd(id, use + 2) - 0.5) * 3.6 * u_turn) / size;
-        c = mix(c, min(own * mix(1.35, 0.3 + 1.5 * l, u_byTone / 100.0) + 0.03, 1.0), inside(form(k, q) * size));
+        c = mix(c, min(own * mix(1.35, 0.7 + 1.2 * l, u_byTone / 100.0) + 0.03, 1.0), inside(form(k, q) * size));
     }
     return vec4(c, 1.0);
 }

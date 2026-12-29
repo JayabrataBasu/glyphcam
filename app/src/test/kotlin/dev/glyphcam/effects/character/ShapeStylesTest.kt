@@ -22,13 +22,13 @@ class ShapeStylesTest {
     private fun CellStyle.at(l: Float, vararg changes: Pair<String, Any>, seed: Int = 1): Marks =
         plan(oneAt(l), changes.fold(descriptor.defaults().with("hideShadows", 0)) { v, (id, x) -> v.with(id, x) }, seed)
 
-    private val single = mapOf(Dots to Shape.DOT, Cross to Shape.CROSS, Diamond to Shape.DIAMOND, Lines to Shape.HLINE, Diagonal to Shape.DIAGONAL)
+    private val single = mapOf(Dots to Shape.DOT, Cross to Shape.CROSS, Diamond to Shape.DIAMOND, Lines to Shape.VLINE, Diagonal to Shape.CROSSED)
 
     @Test fun brightCellsAreFullSize() {
         for ((style, shape) in single) {
             val marks = style.at(1f)
             assertEquals(style.descriptor.id, shape, marks.shape[0])
-            assertEquals(style.descriptor.id, 1f, marks.scale[0], 0f)
+            assertEquals(style.descriptor.id, if (style === Diamond) 0.8f else 1f, marks.scale[0], 0f)
         }
     }
 
@@ -36,7 +36,7 @@ class ShapeStylesTest {
         for ((style, shape) in single) {
             val marks = style.at(0.5f)
             assertEquals(style.descriptor.id, shape, marks.shape[0])
-            assertEquals(style.descriptor.id, if (style === Dots) sqrt(0.5f) else 0.5f, marks.scale[0], 0.001f)
+            assertEquals(style.descriptor.id, if (style === Dots) sqrt(0.5f) else if (style === Diamond) 0.4f else 0.5f, marks.scale[0], 0.001f)
         }
     }
 
@@ -54,20 +54,25 @@ class ShapeStylesTest {
         assertEquals("█▓▒░".map { it.code }, seen)
     }
 
-    @Test fun mixedHasAShapePerQuarter() {
-        val seen = listOf(0.9f, 0.6f, 0.4f, 0.1f).map { Mixed.at(it).shape[0] }
-        assertEquals(listOf(Shape.SQUARE, Shape.DIAMOND, Shape.CROSS, Shape.DOT), seen)
+    @Test fun diagonalGetsASecondStrokeInBrightCells() {
+        assertEquals(listOf(Shape.DIAGONAL, Shape.CROSSED), listOf(0.3f, 0.7f).map { Diagonal.at(it).shape[0] })
+    }
+
+    @Test fun mixedIsAJumbleThatStaysTheSame() {
+        val seen = Mixed.at(1f).shape
+        assertEquals(5, seen.toSet().size)
+        assertArrayEquals(seen, Mixed.at(1f).shape)
     }
 
     @Test fun randomizeVariesSizeWithinHalf() {
         for (style in listOf(Cross, Diamond, Lines, Diagonal, Mixed)) {
             val a = style.at(1f, "randomize" to true, seed = 1)
-            assertTrue(a.scale.all { it in 0.5f..1f })
+            assertTrue(a.scale.all { it in 0.4f..1f })
             assertTrue(a.scale.toSet().size > 50)
             assertArrayEquals(a.scale, style.at(1f, "randomize" to true, seed = 1).scale, 0f)
             assertFalse(a.scale.contentEquals(style.at(1f, "randomize" to true, seed = 2).scale))
         }
-        assertEquals(4, Mixed.at(1f, "randomize" to true).shape.toSet().size)
+        assertEquals(5, Mixed.at(1f, "randomize" to true).shape.toSet().size)
     }
 
     @Test fun settingsMatchTheInventory() {

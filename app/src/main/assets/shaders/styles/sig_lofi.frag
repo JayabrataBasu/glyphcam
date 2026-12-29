@@ -12,7 +12,7 @@ vec4 style(vec2 p) {
     vec3 smeared = (pic(q, 2.0 + u_bleed) + pic(q - vec2(u_bleed, 0), 2.0 + u_bleed) + pic(q - vec2(2.0 * u_bleed, 0), 2.0 + u_bleed)) / 3.0;
     c = clamp(smeared + luma(c) - luma(smeared), 0.0, 1.0);
     vec3 light = soft(q, 26.0);
-    c = mix(c, soft(q, 14.0), 0.85 * u_glow / 100.0);
+    c = mix(c, soft(q, 22.0), 0.85 * u_glow / 100.0);
     light = light * light * 0.6 * u_glow / 100.0;
     c = c + light - c * light;
     c = mix(vec3(luma(c)), c, u_saturation / 100.0);

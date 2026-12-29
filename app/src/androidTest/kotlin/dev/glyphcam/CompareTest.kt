@@ -2,6 +2,7 @@ package dev.glyphcam
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.glyphcam.effects.Registry
@@ -28,7 +29,9 @@ class CompareTest {
             val style = Registry.styles.firstOrNull { it.descriptor.id == file.nameWithoutExtension } ?: continue
             val photo = BitmapFactory.decodeFile(file.path)
             val values = tries[file.nameWithoutExtension]?.let { readVariant(style, "Try | $it").values } ?: style.descriptor.defaults()
+            val start = System.nanoTime()
             val drawn = renderer.render(photo, style, values, photo.width, photo.height)
+            Log.i("compare", "${file.nameWithoutExtension} ${(System.nanoTime() - start) / 1_000_000} ms")
             File(out, file.name).outputStream().use { drawn.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         renderer.close()

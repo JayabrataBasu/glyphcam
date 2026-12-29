@@ -17,7 +17,7 @@ vec4 style(vec2 p) {
     float steep = length(slope), level = floor(h + 0.5);
     // Distance to the nearest line in units; on level ground there is none.
     // On steep ground the lines grow thin and faint, so that only gentle slopes shine.
-    float d = abs(h - level) / max(steep, 1e-4), faint = min(0.07 / max(steep, 1e-4), 1.0);
+    float d = abs(h - level) / max(steep, 1e-4), faint = min(0.12 / max(steep, 1e-4), 1.0) * (0.25 + 1.5 * smoothstep(0.55, 0.85, hills(p / 9.0, 5)));
     float half_ = 0.5 * u_width * (u_fifth > 0.5 && mod(level, u_fifth) < 0.5 ? 2.0 : 1.0);
     float there = step(0.5, level) * smoothstep(0.002, 0.008, steep);
     vec3 c = pic(p, 0.0);

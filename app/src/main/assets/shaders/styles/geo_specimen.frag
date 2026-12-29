@@ -24,10 +24,10 @@ float number(int value, vec2 q) {
 }
 
 vec2 middle(int i, int use) {
-    // The most striking of six places.
+    // The more striking of two places, so that the frames stay spread out.
     vec2 best = vec2(0.0);
     float most = -1.0;
-    for (int k = 0; k < 6; k++) {
+    for (int k = 0; k < 2; k++) {
         // Each frame has its own strip of the width, so they seldom overlap.
         vec2 at = (0.1 + 0.8 * vec2((float(i) + rnd(vec2(i, k), use)) / u_boxes, rnd(vec2(i, k), use + 1))) * uSize;
         float e = edge(at, 24.0) + 0.05;
@@ -55,7 +55,7 @@ vec4 style(vec2 p) {
         }
         c = mix(c, u_inkColor, inside(abs(away) - 0.5 * u_width));
         if (u_labels == 1) {
-            vec2 q = (p - at + vec2(half_, half_ + 30.0)) / 4.0;
+            vec2 q = (p - at + vec2(half_, half_ + 24.0)) / 3.0;
             float ink = sign_(10, q) + sign_(12, q - vec2(3, 0)) + number(int(0.4 * at.x), q - vec2(8, 0))
                 + sign_(11, q - vec2(23, 0)) + sign_(12, q - vec2(26, 0)) + number(int(0.4 * at.y), q - vec2(31, 0));
             c = mix(c, u_inkColor, ink);

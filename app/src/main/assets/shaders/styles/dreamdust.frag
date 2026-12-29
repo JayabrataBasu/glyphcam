@@ -28,8 +28,8 @@ vec4 style(vec2 p) {
             if (rnd(cell, use + 3) > pow(light, 1.3) * 1.5 * u_amount / 100.0) continue;
             float r = length(q - at) * cellSize, big = 0.5 * grain * (0.5 + rnd(cell, use + 4));
             float shine = 0.35 + 0.65 * rnd(cell, use + 5) * rnd(cell, use + 6) * 2.0;
-            float speck = inside(r - big) + u_glow / 100.0 * 0.5 * exp(-r * r / (big * big * 5.0));
-            vec3 tint = u_from == 0 ? mix(u_tint, vec3(1.0), 0.45 * rnd(cell, use + 6)) : there / max(max(there.r, max(there.g, there.b)), 0.1);
+            float speck = inside(r - big) + u_glow / 100.0 * 0.6 * exp(-r * r / (big * big * 5.0));
+            vec3 tint = u_from == 0 ? mix(u_tint, vec3(1.0, 0.9, 0.6), 0.6 * rnd(cell, use + 6)) : there / max(max(there.r, max(there.g, there.b)), 0.1);
             c += tint * speck * shine * (0.35 + 0.65 * light);
         }
     }

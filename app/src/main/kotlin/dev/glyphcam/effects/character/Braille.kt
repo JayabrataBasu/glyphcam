@@ -25,7 +25,7 @@ object Braille : CellStyle {
     override val samplesX = 2
     override val samplesY = 4
     override val descriptor =
-        EffectDescriptor("braille", "Braille", "ASCII & Text", cellSettings(randomize = false, hideShadows = 21))
+        EffectDescriptor("braille", "Braille", "ASCII & Text", cellSettings(randomize = false, hideShadows = 21, backdrop = BLURRED))
 
     override fun plan(grid: CellGrid, values: Values, seed: Int): Marks {
         val cells = merge(grid)

@@ -2,6 +2,7 @@
 // Reference only: never bundle or commit the images. Do not unlock anything or read the site's code.
 // Usage: node tools/reference/capture.mjs "Halftone" "Comic"   ("Ripple#2" = second tile of that name)
 // With --before it saves the untouched picture of the same preview as <name>-before.png, many styles per page load.
+// With --free it opens each named free style on test.png (or the picture in $PHOTO), as it starts, and saves the whole window as <name>-free.png.
 // Needs: chromium on PATH, Node 22+.
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -9,8 +10,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url)), out = join(here, 'out'), port = 9333;
-const before = process.argv.includes('--before');
-const names = process.argv.slice(2).filter((a) => a !== '--before');
+const before = process.argv.includes('--before'), free = process.argv.includes('--free');
+const names = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 if (!names.length) { console.error('give one or more style names'); process.exit(1); }
 mkdirSync(out, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -39,15 +40,15 @@ try {
     await sleep(8000);
     const root = (await cdp('DOM.getDocument')).root.nodeId;
     const { nodeIds } = await cdp('DOM.querySelectorAll', { nodeId: root, selector: 'input[type=file]' });
-    await cdp('DOM.setFileInputFiles', { nodeId: nodeIds[0], files: [join(here, 'test.png')] });
+    await cdp('DOM.setFileInputFiles', { nodeId: nodeIds[0], files: [process.env.PHOTO ?? join(here, 'test.png')] });
     await sleep(4000);
     await js(`document.querySelector('.crop-btn-cancel')?.click()`);
     await sleep(1000);
   };
-  let fresh = false;
+  let fresh = false, closed = false;
   for (const arg of names) {
     const [name, nth = '1'] = arg.split('#');
-    if (!before || !fresh) await open();
+    if ((!before && !free) || !fresh) await open();
     fresh = true;
     // The same style can be listed twice (featured row and category), so de-duplicate by element title and order of style.
     const found = await js(`(() => {
@@ -56,7 +57,20 @@ try {
       const b = all[${Number(nth) - 1}] ?? document.querySelector('.ss-tile__pick[title=' + ${JSON.stringify(JSON.stringify(name + ' — Pro effect'))} + ']');
       if (!b) return 0; b.click(); return all.length || 1; })()`);
     if (!found) { console.log(`${arg}: no tile with that name`); continue; }
-    await sleep(6000);
+    await sleep(free ? 3500 : 6000);
+    if (free) {
+      // The welcome window lies over the editor until its cross is clicked.
+      if (!closed) {
+        await mouse('mousePressed', 1131, 177);
+        await mouse('mouseReleased', 1131, 177);
+        closed = true;
+        await sleep(1500);
+      }
+      const file = join(out, name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-free.png');
+      writeFileSync(file, Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).data, 'base64'));
+      console.log(`${arg}: ${file}`);
+      continue;
+    }
     const heading = await js(`document.body.innerText.match(/Unlock .* and \\d+ other effects/)?.[0] ?? null`);
     if (!heading) { fresh = false; console.log(`${arg}: no upgrade window (a free style?)`); continue; }
     // Drag the before/after divider fully left so the whole preview is styled.

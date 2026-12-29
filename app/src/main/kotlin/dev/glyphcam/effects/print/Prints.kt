@@ -28,7 +28,7 @@ private fun variation() = amount("seed", "Variation", 1, 50, 1)
 
 val Halftone = print(
     "halftone", "Halftone", "halftone",
-    amount("size", "Size", 3, 60, 42), amount("angle", "Angle", 0, 180, 15),
+    amount("size", "Size", 3, 60, 36), amount("angle", "Angle", 0, 180, 15),
     pick("shape", "Shape", "Square", "Dot", "Line"),
     color("ink", "Ink", INK), color("paper", "Paper", 0xFFF4F1EA.toInt()),
 )
@@ -88,7 +88,7 @@ val Mezzotint = print(
 
 val Sketch = print(
     "sketch", "Sketch", "sketch",
-    amount("stroke", "Stroke", 2, 40, 24), amount("density", "Texture", 0, 100, 35), amount("edge", "Edge Weight", 0, 100, 100),
+    amount("stroke", "Stroke", 2, 40, 24), amount("density", "Texture", 0, 100, 35), amount("edge", "Edge Weight", 0, 100, 70),
     color("pencil", "Pencil", 0xFF101010.toInt()), color("paper", "Paper", 0xFFF2F2F2.toInt()),
 )
 
@@ -100,13 +100,13 @@ val Comic = print(
 
 val Posterize = print(
     "posterize", "Posterize", "posterize",
-    amount("levels", "Levels", 2, 12, 7), amount("smoothing", "Smoothing", 0, 100, 55), pick("mode", "Mode", "Per Channel", "Luminance"),
+    amount("levels", "Levels", 2, 12, 6), amount("smoothing", "Smoothing", 0, 100, 55), pick("mode", "Mode", "Luminance", "Per Channel"),
 )
 
 val Woodblock = print(
     "ukiyoe", "Woodblock", "woodblock",
-    amount("levels", "Colours", 3, 12, 5), pick("palette", "Palette", "Warm", "Sea", "Photo"),
-    amount("outline", "Outline", 0, 8, 3), amount("grain", "Wood Grain", 0, 100, 30), color("paper", "Paper", 0xFFF3E6C8.toInt()),
+    amount("levels", "Colours", 3, 12, 4), pick("palette", "Palette", "Warm", "Sea", "Photo"),
+    amount("outline", "Outline", 0, 8, 3), amount("grain", "Wood Grain", 0, 100, 8), color("paper", "Paper", 0xFFF3E6C8.toInt()),
 )
 
 val Warhol = print(

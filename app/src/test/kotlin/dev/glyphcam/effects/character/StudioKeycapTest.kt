@@ -37,7 +37,7 @@ class StudioKeycapTest {
         val a = AsciiStudio.with()
         assertArrayEquals(a.shape, AsciiStudio.with().shape)
         assertFalse(a.shape.contentEquals(AsciiStudio.with("seed" to 2).shape))
-        assertEquals(setOf(Shape.NONE, Shape.DOT, Shape.CHECKER), a.shape.toSet())
+        assertEquals(setOf(Shape.NONE, Shape.DOT, Shape.GLYPH), a.shape.toSet())
     }
 
     @Test fun studioCanDrawCharacters() {
@@ -51,22 +51,22 @@ class StudioKeycapTest {
         val l = { i: Int -> minOf(1f, ramp.lum[i] / (95 / 99f)) }
         for (i in 0 until 100) {
             if (l(i) < 0.38f) assertEquals("cell $i", Shape.NONE, marks.shape[i])
-            if (l(i) > 0.8f) assertEquals("cell $i", 1f, marks.scale[i], 0f)
+            if (l(i) > 0.8f) assertEquals("cell $i", 0.9f, marks.scale[i], 1e-6f)
         }
     }
 
     @Test fun blackEqualToWhiteIsAllOrNothing() {
         for ((black, white) in listOf(128 to 128, 200 to 100, 255 to 0)) {
             val marks = AsciiStudio.with("black" to black, "white" to white, "hideShadows" to 0)
-            for (i in 0 until 100) if (marks.shape[i] != Shape.NONE) assertEquals(1f, marks.scale[i], 0f)
+            for (i in 0 until 100) if (marks.shape[i] != Shape.NONE) assertEquals(0.9f, marks.scale[i], 1e-6f)
         }
     }
 
     @Test fun studioDefaultsMatchThePreview() {
         val v = AsciiStudio.descriptor.defaults()
         assertEquals("Blurred Image", v.string("backdrop"))
-        assertEquals(30, v.int("softness"))
-        assertEquals(35, v.int("backdropOpacity"))
+        assertEquals(10, v.int("softness"))
+        assertEquals(100, v.int("backdropOpacity"))
     }
 
     @Test fun keycapLeavesDarkCellsEmpty() {
