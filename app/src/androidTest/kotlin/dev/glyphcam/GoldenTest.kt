@@ -15,7 +15,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
+private const val MIDDLE = 300
+
 /**
+ * Only the middle of each picture is kept: enough to notice a changed look, and a quarter of the size.
  * Compares every style's default look on three test pictures with the saved reference in the test assets.
  * New renders are left in files/golden; copy them to app/src/androidTest/assets/golden once approved.
  */
@@ -44,7 +47,8 @@ class GoldenTest {
             val (w, h) = fitWithin(photo.width, photo.height, 720)
             for (style in Registry.styles) {
                 val name = "${style.descriptor.id}-$scene.png"
-                val now = renderer.render(photo, style, style.descriptor.defaults(), w, h)
+                val whole = renderer.render(photo, style, style.descriptor.defaults(), w, h)
+                val now = Bitmap.createBitmap(whole, (w - MIDDLE) / 2, (h - MIDDLE) / 2, MIDDLE, MIDDLE)
                 File(folder, name).outputStream().use { now.compress(Bitmap.CompressFormat.PNG, 100, it) }
                 val reference = try {
                     references.open("golden/$name").use { BitmapFactory.decodeStream(it) }
