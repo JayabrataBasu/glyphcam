@@ -16,7 +16,7 @@ It works entirely offline: the app has no internet permission, and the only perm
 Every picture was drawn by the app on the phone. Characters is set to a black background and brighter, larger letters;
 the other styles are as they start. The photos are public domain (CC0), see [the credits](THIRD_PARTY_NOTICES.md#example-photos).
 
-See all 106 styles on one photo ([A to K](docs/looks-phone-1.jpg), [L to Z](docs/looks-phone-2.jpg)) and [the 53 mock-ups](docs/looks-mockups.jpg).
+See all 106 styles on one photo ([Aberration to Lattice](docs/looks-phone-1.jpg), [LED Matrix to ZigZag](docs/looks-phone-2.jpg)) and [the 53 mock-ups](docs/looks-mockups.jpg).
 
 ## What it does
 
