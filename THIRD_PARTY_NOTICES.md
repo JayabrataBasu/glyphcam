@@ -12,7 +12,7 @@ Libraries such as AndroidX, Jetpack Compose, CameraX and LiteRT are downloaded b
 
 ## Example photos
 
-The photos in `docs/examples` come from Wikimedia Commons, where their photographers released them under
+The photos in `docs/examples` and in the sheets `docs/looks-*.jpg` come from Wikimedia Commons, where their photographers released them under
 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). They were cropped, made smaller and drawn in the app's styles.
 
 | Photo | Photographer |

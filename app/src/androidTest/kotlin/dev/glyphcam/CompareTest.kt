@@ -7,7 +7,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import dev.glyphcam.effects.Registry
 import dev.glyphcam.effects.readVariant
+import dev.glyphcam.mockup.MOCKUPS
 import dev.glyphcam.render.Renderer
+import dev.glyphcam.render.drawMockup
 import java.io.File
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -35,5 +37,15 @@ class CompareTest {
             File(out, file.name).outputStream().use { drawn.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
         renderer.close()
+    }
+
+    /** The same for the mock-ups: files/compare/mockup.png in every one of them. */
+    @Test fun drawTheMockups() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val picture = BitmapFactory.decodeFile(File(context.filesDir, "compare/mockup.png").path) ?: return
+        val out = File(context.filesDir, "compared").apply { mkdirs() }
+        MOCKUPS.forEachIndexed { i, mockup ->
+            File(out, "mockup-%02d-%s.png".format(i, mockup.id)).outputStream().use { drawMockup(context.assets, mockup, picture, 480).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
     }
 }
