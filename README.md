@@ -3,7 +3,18 @@
 An Android camera app that turns photos into ASCII, halftone, glass, glitch and about a hundred other looks.
 It works entirely offline: the app has no internet permission, and the only permission it asks for is the camera.
 
-![All 106 styles on the same test portrait](docs/looks.jpg)
+## Before and after
+
+| Before | After | After |
+|:---:|:---:|:---:|
+| ![Photo of a blue and yellow macaw](docs/examples/macaw.jpg)<br>Photo | ![The same photo in the Characters style](docs/examples/macaw-characters.jpg)<br>Characters | ![The same photo in the Risograph style](docs/examples/macaw-risograph.jpg)<br>Risograph |
+| ![Photo of a butterfly on a marigold](docs/examples/butterfly.jpg)<br>Photo | ![The same photo in the LED Matrix style](docs/examples/butterfly-led-matrix.jpg)<br>LED Matrix | ![The same photo in the Comic style](docs/examples/butterfly-comic.jpg)<br>Comic |
+| ![Photo of a red and yellow dahlia](docs/examples/dahlia.jpg)<br>Photo | ![The same photo in the Low Poly style](docs/examples/dahlia-low-poly.jpg)<br>Low Poly | ![The same photo in the Tinted Glass style](docs/examples/dahlia-tinted-glass.jpg)<br>Tinted Glass |
+| ![Photo of Hong Kong at night](docs/examples/city.jpg)<br>Photo | ![The same photo in the Dither style](docs/examples/city-dither.jpg)<br>Dither | ![The same photo in the Woodblock style](docs/examples/city-woodblock.jpg)<br>Woodblock |
+| ![Photo of a tabby cat](docs/examples/cat.jpg)<br>Photo | ![The same photo in the Shatter style](docs/examples/cat-shatter.jpg)<br>Shatter | ![The same photo in the Warhol style](docs/examples/cat-warhol.jpg)<br>Warhol |
+
+Every picture was drawn by the app on the phone. Characters is set to a black background and brighter, larger letters;
+the other styles are as they start. The photos are public domain (CC0), see [the credits](THIRD_PARTY_NOTICES.md#example-photos).
 
 ## What it does
 
